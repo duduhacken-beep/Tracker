@@ -4898,13 +4898,13 @@ function _trBloco(b, est = [], b0 = 1500, g = {}) {
   const res = _tr.soma(est.map(e => e.banca - b0)), ops = _tr.soma(est.map(e => e.ops));
   const vivo = est.length ? `<div class="tr-l2" style="margin-top:6px">Ao vivo: <b class="${_tr.cl(res)}">${_tr.rs(res)}</b> (${_tr.pc(res / (b0 * est.length))}) · ${est.length} na incubadora · ${ops} operações · ${_trLeitura(g.percentil)}</div>` : '';
   const c = b.contagem || {}, dias = b.veredito_em ? Math.max(0, Math.ceil((new Date(b.veredito_em + 'T12:00') - new Date()) / 864e5)) : null;
-  const fase = { minerando: 'minerando', incubando: 'na incubadora', aprovado: 'aprovado', reprovado: 'reprovado' }[b.fase] || b.fase || '';
+  const fase = { minerando: 'minerando', incubando: 'na incubadora', testando: 'em testes', encerrado: 'encerrado' }[b.fase] || b.fase || '';
   const txt = b.fase === 'minerando' ? `${b.aprovadas} de ${b.meta ?? '—'} aprovadas no portão B. Fecha ao bater a meta.`
-    : b.fase === 'incubando' ? `Fechado com ${b.aprovadas} estratégias. Veredito em ${_tr.fmt(b.veredito_em)} (faltam ${dias} dias).`
-    : b.fase === 'aprovado' ? `${c.prontas || 0} prontas, ${c.maturacao || 0} aguardando maturação, ${c.descartada || 0} descartadas.` : 'Bloco reprovado no teste de aderência.';
+    : b.fase === 'incubando' ? `Fechado com ${b.aprovadas} estratégias. 1º teste em ${_tr.fmt(b.veredito_em)} (faltam ${dias} dias).`
+    : `${b.testes_feitos || 0} de 8 testes${b.fase === 'testando' ? `, próximo em ${_tr.fmt(b.veredito_em)}` : ''}. ${c.prontas || 0} prontas, ${c.maturacao || 0} em maturação, ${c.descartada || 0} descartadas.`;
   const t0 = b.inicio_oficial && new Date(b.inicio_oficial + 'T12:00'), t1 = b.veredito_em && new Date(b.veredito_em + 'T12:00');
   const fr = b.fase === 'minerando' ? (b.meta ? Math.min(1, b.aprovadas / b.meta) : 0)
-    : b.fase === 'incubando' && t0 && t1 ? Math.min(1, Math.max(0, (Date.now() - t0) / (t1 - t0))) : 1;  // incubando: tempo até o veredito
+    : b.fase === 'incubando' && t0 && t1 ? Math.min(1, Math.max(0, (Date.now() - t0) / (t1 - t0))) : b.fase === 'testando' ? (b.testes_feitos || 0) / 8 : 1;  // incubando: tempo até o veredito
   return `<div class="card gap"><div class="sh"><h2>${_alEsc(b.nome)}</h2><span class="pj-data">${fase}</span></div>
     <div class="tr-prog" role="progressbar" aria-valuenow="${Math.round(fr * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${(fr * 100).toFixed(1)}%"></i></div>
     <div class="pj-data">${txt}</div>${vivo}</div>`;
