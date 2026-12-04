@@ -495,8 +495,7 @@ function garimpo() {
 
 // ---------- Timoneiro (24/11/2026): robô + métricas da carteira (vieram do Garimpo) ----------
 const MODOS = [['reinvestir', 'Reinvestir tudo', 'As taxas voltam para a posição.'],
-  ['so_principal', 'Reinvestir só o principal', 'Só o principal volta para a posição.'],
-  ['enviar_taxas', 'Enviar as taxas', 'Vão para a EVM principal (endereço fixo no PC).']];
+  ['so_principal', 'Só o principal', 'As taxas ficam de fora. A troca por dólar ainda não está ativa.']];
 function cardT24(tx) {   // parcial: mostra o que foi lido e quantas posições (≈ R$ 53,34 · 14 de 19 posições)
   if (!tx || tx.pools == null) return card('Taxas · 24 h', '—', 'Aguardando leitura');
   if (!tx.lidas || tx.taxas_usd == null) return card('Taxas · 24 h', '—', `0 de ${tx.pools} posições lidas`);
