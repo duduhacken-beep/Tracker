@@ -109,6 +109,18 @@
   /* histórico por mês */
   .mes { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:14px; padding-top:12px; }
   .mes:first-child { padding-top:0; } .mes b { white-space:nowrap; font-weight:600; } .mes span { color:var(--soft); font-size:13px; }
+  .reserva-exp { padding:0; }
+  .reserva-exp summary { display:flex; align-items:center; gap:12px; padding:20px; cursor:pointer; list-style:none; min-height:64px; }
+  .reserva-exp summary::-webkit-details-marker { display:none; }
+  .reserva-exp summary:focus-visible { outline:2px solid var(--violet); outline-offset:3px; border-radius:16px; }
+  .reserva-exp summary .reserva-titulo { flex:1; min-width:0; font-size:15px; font-weight:600; }
+  .reserva-exp summary .reserva-total { white-space:nowrap; font-weight:600; font-size:15px; }
+  .reserva-exp .reserva-seta { color:var(--soft); transition:transform .18s; }
+  .reserva-exp[open] .reserva-seta { transform:rotate(180deg); }
+  .reserva-conteudo { padding:0 20px 8px; border-top:1px solid var(--linha); }
+  .reserva-conteudo > .card { padding:18px 0; margin:0; border:0; border-bottom:1px solid var(--linha); border-radius:0; background:transparent; box-shadow:none; }
+  .reserva-conteudo > .card:last-child { border-bottom:0; }
+  .reserva-conteudo > h2 { margin:20px 0 0; font-size:14px; }
   .mbar { height:6px; background:rgba(0,0,0,.3); border-radius:99px; overflow:hidden; margin:7px 0 2px; }
   .mbar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#5fd39a,var(--mint)); border-radius:inherit; transition:width 1s var(--suave); }
 
@@ -259,7 +271,7 @@ function contar() {
 const card = (rotulo, valor, sub, cls) => h('div', { class: 'card' }, h('small', {}, rotulo), h('div', { class: 'big ' + (cls || '') }, valor), sub ? h('div', { class: 'sub' }, sub) : null);
 
 const ORDEM = ['fabrica', 'garimpo', 'timoneiro', 'engenheiros', 'avisos'];
-let E = null, RESERVA_TIM = null, aba = localStorage.getItem('bilbao_aba') || 'fabrica', aberta = null, verLidas = false, animando = false;
+let E = null, RESERVA_TIM = null, reservaExpandida = false, aba = localStorage.getItem('bilbao_aba') || 'fabrica', aberta = null, verLidas = false, animando = false;
 const cacheBilbao = 'bilbao_ultima_leitura:' + URL_;
 try { E = JSON.parse(localStorage.getItem(cacheBilbao) || 'null'); } catch {}   // sobrevive a fechar o app: com o Supabase fora, ainda mostra a última leitura
 let carregando = false, conexaoOk = false;
@@ -496,7 +508,7 @@ function garimpo() {
 // ---------- Timoneiro (24/11/2026): robô + métricas da carteira (vieram do Garimpo) ----------
 const MODOS = [['reinvestir', 'Reinvestir tudo', 'As taxas voltam para a posição.'],
   ['so_principal', 'Só o principal', 'As taxas viram dólar e ficam na reserva para reforçar as posições nas quedas.']];
-function reservaTimoneiroCelular() {
+function conteudoReservaTimoneiro() {
   const r = RESERVA_TIM;
   if (!r) return [h('div', { class: 'card' }, h('small', {}, 'Reserva e gatilhos'), h('div', { class: 'sub' }, 'Aguardando publicação do PC.'))];
   const moedaValor = v => numOk(v) ? din(v, numOk(r.fx) ? v * r.fx : null) : '—';
@@ -524,6 +536,17 @@ function reservaTimoneiroCelular() {
   cards.push(h('div', { class: 'card' }, h('div', { class: 'sub' }, 'Os níveis acompanham a máxima de 7 dias. Rearme compartilhado por rede. Disponível indica apenas que o degrau não está em rearme. O aporte exige modo Só o principal, posição dentro da faixa, saldo, mínimo de aporte e confirmação do preço por oráculo no PC.')));
   return cards;
 }
+function reservaTimoneiroCelular() {
+  const r = RESERVA_TIM;
+  const total = r && numOk(r.total_usd) ? din(r.total_usd, numOk(r.fx) ? r.total_usd * r.fx : null) : '—';
+  const card = h('details', { class: 'card reserva-exp' },
+    h('summary', {}, h('span', { class: 'reserva-titulo' }, 'Reserva e gatilhos'),
+      h('span', { class: 'reserva-total' }, total), h('span', { class: 'reserva-seta', 'aria-hidden': 'true' }, '⌄')),
+    h('div', { class: 'reserva-conteudo' }, ...conteudoReservaTimoneiro()));
+  card.open = reservaExpandida;
+  card.ontoggle = () => { reservaExpandida = card.open; };
+  return [card];
+}
 function cardT24(tx) {   // parcial: mostra o que foi lido e quantas posições (≈ R$ 53,34 · 14 de 19 posições)
   if (!tx || tx.pools == null) return card('Taxas · 24 h', '—', 'Aguardando leitura');
   if (!tx.lidas || tx.taxas_usd == null) return card('Taxas · 24 h', '—', `0 de ${tx.pools} posições lidas`);
@@ -543,7 +566,6 @@ function timoneiroAba() {
     sit && sit !== 'sem_carteira' ? h('div', { class: 'acoes' }, sit === 'parado'
       ? botao('Continuar' + todas, 'cheio', () => comandar({ acao: 'timoneiro_continuar', titulo: 'Continuar o Timoneiro?', texto: 'Desfaz só o Parar: o robô volta a ajustar a partir da próxima prévia' + (rod ? ', em todas as rodadas ligadas' : '') + '.', aviso: 'Pausa por perda e parada por falha continuam até a liberação no PC.', rotulo: 'Continuar' }))
       : botao('Parar' + todas, 'perigo', () => comandar({ acao: 'timoneiro_parar', titulo: 'Parar o Timoneiro?', texto: 'Pausa os próximos ajustes' + (rod ? ' de todas as rodadas' : '') + ' e para o executor na hora.', aviso: 'Uma ordem CoW já aberta ainda pode ser liquidada depois do Parar.', rotulo: 'Parar', perigo: true }))) : null)];
-  f.push(...reservaTimoneiroCelular());
   const saldoOk = typeof m.saldo_usd === 'number' && fx, pendOk = typeof m.pend_usd === 'number' && fx;
   f.push(h('div', { class: 'card' }, h('small', {}, 'Saldo total'), h('div', { class: 'big' }, saldoOk ? dinNum(m.saldo_usd, m.saldo_usd * fx) : (m.saldo || '—'))));
   f.push(h('div', { class: 'grid' },
@@ -590,6 +612,7 @@ function timoneiroAba() {
         return h('div', {}, h('div', { class: 'mes' }, h('span', {}, x.nome), h('b', {}, din(x.usd, x.brl))), h('div', { class: 'mbar' }, i));
       })));
   }
+  f.push(...reservaTimoneiroCelular());
   f.push(h('div', { class: 'acoes', style: 'margin:2px 0 10px' }, botao('Atualizar carteira', 'cinza', () => comandar({ acao: 'carteira.atualizar', titulo: 'Atualizar a carteira?', texto: 'O PC consulta as fontes de novo. Pode levar vários minutos.', rotulo: 'Atualizar' }))));
   if (m.horario) f.push(h('div', { class: 'sub' }, 'Carteira · ' + m.horario));
   return f;
