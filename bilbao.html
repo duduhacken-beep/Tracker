@@ -259,7 +259,7 @@ function contar() {
 const card = (rotulo, valor, sub, cls) => h('div', { class: 'card' }, h('small', {}, rotulo), h('div', { class: 'big ' + (cls || '') }, valor), sub ? h('div', { class: 'sub' }, sub) : null);
 
 const ORDEM = ['fabrica', 'garimpo', 'timoneiro', 'engenheiros', 'avisos'];
-let E = null, aba = localStorage.getItem('bilbao_aba') || 'fabrica', aberta = null, verLidas = false, animando = false;
+let E = null, RESERVA_TIM = null, aba = localStorage.getItem('bilbao_aba') || 'fabrica', aberta = null, verLidas = false, animando = false;
 const cacheBilbao = 'bilbao_ultima_leitura:' + URL_;
 try { E = JSON.parse(localStorage.getItem(cacheBilbao) || 'null'); } catch {}   // sobrevive a fechar o app: com o Supabase fora, ainda mostra a última leitura
 let carregando = false, conexaoOk = false;
@@ -495,7 +495,35 @@ function garimpo() {
 
 // ---------- Timoneiro (24/11/2026): robô + métricas da carteira (vieram do Garimpo) ----------
 const MODOS = [['reinvestir', 'Reinvestir tudo', 'As taxas voltam para a posição.'],
-  ['so_principal', 'Só o principal', 'As taxas ficam de fora. A troca por dólar ainda não está ativa.']];
+  ['so_principal', 'Só o principal', 'As taxas viram dólar e ficam na reserva para reforçar as posições nas quedas.']];
+function reservaTimoneiroCelular() {
+  const r = RESERVA_TIM;
+  if (!r) return [h('div', { class: 'card' }, h('small', {}, 'Reserva e gatilhos'), h('div', { class: 'sub' }, 'Aguardando publicação do PC.'))];
+  const moedaValor = v => numOk(v) ? din(v, numOk(r.fx) ? v * r.fx : null) : '—';
+  const data = v => Number.isFinite(Date.parse(v)) ? new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'sem leitura';
+  const rede = n => n === 'bsc' ? 'BSC' : String(n || '').replace(/^./, c => c.toUpperCase());
+  const velha = !Number.isFinite(Date.parse(r.reserva_em)) || Date.now() - Date.parse(r.reserva_em) > 25 * 60000;
+  const cards = [h('h2', {}, 'Reserva em dólar'), h('div', { class: 'card' }, h('div', { class: 'big' }, moedaValor(r.total_usd)),
+    (r.redes || []).map(x => h('div', { class: 'mes' }, h('span', {}, rede(x.rede)), h('b', {}, moedaValor(x.usd)))),
+    h('div', { class: 'sub' }, (velha ? 'Leitura antiga · ' : 'Conferida · ') + data(r.reserva_em) + '. Sobras e gás ficam fora deste saldo.')),
+    h('h2', {}, 'Preços para inserir a reserva')];
+  const g = r.gatilhos;
+  if (!g || g.erro) return cards.concat(h('div', { class: 'card' }, h('div', { class: 'sub' }, g && g.erro || 'Preços ainda não publicados.')));
+  cards.push(h('div', { class: 'card' }, h('div', { class: 'texto' }, 'Queda sobre a máxima móvel de 7 dias: −10% usa metade da reserva da rede; −20% usa o saldo restante.')));
+  (g.linhas || []).forEach(x => {
+    if (x.sem_gatilho) { cards.push(h('div', { class: 'card' }, h('small', {}, x.par + ' · ' + rede(x.rede)), h('div', { class: 'sub' }, 'Sem gatilho de preço para este par.'))); return; }
+    const estado = s => typeof s === 'string' && s.startsWith('Rearme ') ? 'Rearme em ' + data(s.slice(7)) : s || 'Sem leitura';
+    const antiga = x.desatualizado || !numOk(x.lido_em) || Date.now() - x.lido_em > 15 * 60000;
+    cards.push(h('div', { class: 'card' }, h('small', {}, x.par + ' · ' + rede(x.rede)),
+      h('div', { class: 'sub' }, (x.dentro ? 'Dentro da faixa' : 'Fora da faixa') + (antiga ? ' · preço desatualizado' : '')),
+      h('div', { class: 'mes' }, h('span', {}, 'Preço de referência'), h('b', {}, moedaValor(x.preco))),
+      h('div', { class: 'mes' }, h('span', {}, 'Máxima · 7 dias'), h('b', {}, moedaValor(x.maxima))),
+      [10, 20].map(n => h('div', { class: 'texto' }, h('div', { class: 'mes' }, h('span', {}, 'Gatilho −' + n + '%'), h('b', {}, moedaValor(x['gatilho' + n]))), h('div', { class: 'sub' }, estado(x['estado' + n])))),
+      h('div', { class: 'sub' }, x.simbolo + ' · ' + data(x.lido_em))));
+  });
+  cards.push(h('div', { class: 'card' }, h('div', { class: 'sub' }, 'Os níveis acompanham a máxima de 7 dias. Rearme compartilhado por rede. Disponível indica apenas que o degrau não está em rearme. O aporte exige modo Só o principal, posição dentro da faixa, saldo, mínimo de aporte e confirmação do preço por oráculo no PC.')));
+  return cards;
+}
 function cardT24(tx) {   // parcial: mostra o que foi lido e quantas posições (≈ R$ 53,34 · 14 de 19 posições)
   if (!tx || tx.pools == null) return card('Taxas · 24 h', '—', 'Aguardando leitura');
   if (!tx.lidas || tx.taxas_usd == null) return card('Taxas · 24 h', '—', `0 de ${tx.pools} posições lidas`);
@@ -515,6 +543,7 @@ function timoneiroAba() {
     sit && sit !== 'sem_carteira' ? h('div', { class: 'acoes' }, sit === 'parado'
       ? botao('Continuar' + todas, 'cheio', () => comandar({ acao: 'timoneiro_continuar', titulo: 'Continuar o Timoneiro?', texto: 'Desfaz só o Parar: o robô volta a ajustar a partir da próxima prévia' + (rod ? ', em todas as rodadas ligadas' : '') + '.', aviso: 'Pausa por perda e parada por falha continuam até a liberação no PC.', rotulo: 'Continuar' }))
       : botao('Parar' + todas, 'perigo', () => comandar({ acao: 'timoneiro_parar', titulo: 'Parar o Timoneiro?', texto: 'Pausa os próximos ajustes' + (rod ? ' de todas as rodadas' : '') + ' e para o executor na hora.', aviso: 'Uma ordem CoW já aberta ainda pode ser liquidada depois do Parar.', rotulo: 'Parar', perigo: true }))) : null)];
+  f.push(...reservaTimoneiroCelular());
   const saldoOk = typeof m.saldo_usd === 'number' && fx, pendOk = typeof m.pend_usd === 'number' && fx;
   f.push(h('div', { class: 'card' }, h('small', {}, 'Saldo total'), h('div', { class: 'big' }, saldoOk ? dinNum(m.saldo_usd, m.saldo_usd * fx) : (m.saldo || '—'))));
   f.push(h('div', { class: 'grid' },
@@ -663,6 +692,7 @@ async function carregar() {
     if (!v || !Number.isFinite(Date.parse(v.em))) throw new Error('sem dados');
     conexaoOk = true;
     try { TIM = (await lerChave('timoneiro_previa')) || null; } catch {}   // sem a chave, a seção do Timoneiro só não aparece
+    try { RESERVA_TIM = (await lerChave('timoneiro_reserva')) || null; } catch {} // publicação independente do widget
     if (!E && !localStorage.getItem('bilbao_lidas')) {   // 1ª vez: o que tem mais de 1 dia já nasce lido
       const corte = Date.now() - 864e5;
       (v.noticias || []).forEach(n => { if (new Date(n.quando).getTime() < corte) lidas.add(n.id); });
