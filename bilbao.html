@@ -155,6 +155,29 @@
   #tela.f > * { animation:fundir .28s ease both; animation-delay:calc(var(--i,0)*25ms); }
   @keyframes fundir { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:none } }
 
+  /* início: mosaico no molde do PC (23/12/2026) */
+  .mosaico { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .bloco { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; text-align:left; min-height:116px; padding:11px 13px; border-radius:6px; border:1px solid #567684;
+    background:repeating-linear-gradient(120deg,transparent 0 26px,rgba(120,200,255,.055) 26px 32px),linear-gradient(90deg,#0c222e,#06141c); transition:transform .15s,border-color .2s; }
+  .bloco.larga { grid-column:1 / -1; min-height:108px; }
+  .bloco:active { transform:scale(.97); border-color:#96dcff; background:linear-gradient(90deg,#2296cd,#082e42); }
+  .bloco:active b { color:#f4d03f; }
+  .bloco img { position:absolute; right:-4px; top:50%; height:104px; width:104px; transform:translateY(-50%); opacity:.3; pointer-events:none; }
+  .bloco.larga img { right:4px; opacity:.9; }
+  .bloco b, .bloco .valor { font-family:"Bahnschrift SemiBold Condensed","Roboto Condensed","Avenir Next Condensed","Arial Narrow",system-ui,sans-serif; font-stretch:condensed; }
+  .bloco b { position:relative; font-size:20px; font-weight:700; letter-spacing:.02em; color:#c5d6e0; }
+  .bloco .st { position:relative; font-size:12px; margin-top:3px; color:#aebfca; max-width:100%; }
+  .bloco.larga .st, .bloco.larga .valor { max-width:calc(100% - 100px); }
+  .bloco .valor { position:relative; margin-top:auto; padding-top:8px; font-size:28px; font-weight:700; line-height:1; }
+  .bloco .valor small { font-family:system-ui,sans-serif; font-stretch:normal; font-size:11px; font-weight:500; color:#8fb0c0; margin-left:6px; }
+  .bloco .ev { position:relative; display:grid; grid-template-columns:auto 1fr; gap:2px 10px; margin-top:8px; font-size:14px; width:100%; }
+  .bloco .ev span { color:#8fb0c0; font-size:12px; white-space:nowrap; }
+  .bloco .ev i { font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tit-tela { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  .tit-tela h3 { font-size:19px; letter-spacing:.04em; }
+  .mes span:first-child { min-width:0; }
+  .card > .ajuste-rod:first-child { border-top:0; margin-top:0; padding-top:0; }
+
   /* dock (igual ao do PC) */
   nav { position:fixed; left:50%; bottom:max(16px,env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:6; display:flex; padding:6px; border-radius:32px; --idx:0; --tw:min(92px,calc((100vw - 44px) / 5));
     background:linear-gradient(180deg,#14282b,#0f1c1e); border:1px solid #2c4548; box-shadow:0 14px 34px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.05) inset; }
@@ -163,6 +186,7 @@
   .tab:active { transform:scale(.93); }
   .tab svg { width:34px; height:34px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; opacity:.62; transition:opacity .3s,transform .4s var(--mola); }
   .tab[data-aba=fabrica] { --c:var(--mint); } .tab[data-aba=garimpo] { --c:var(--gold); } .tab[data-aba=avisos] { --c:var(--blue); }
+  .tab[data-aba=inicio] { --c:#f4d03f; }
   .tab svg { color:var(--c); }
   .tab.on { color:var(--ink); } .tab.on svg { opacity:1; transform:translateY(-1px) scale(1.06); }
   .tab .n { position:absolute; top:5px; left:calc(50% + 8px); background:var(--blue); color:#102019; border-radius:10px; font-size:11px; font-weight:800; padding:1px 6px; min-width:18px; text-align:center; animation:pop .4s var(--mola); }
@@ -232,8 +256,8 @@
 <main id="tela"></main>
 <nav aria-label="Seções">
   <i class="foco"></i>
-  <button class="tab" data-aba="fabrica" type="button"><svg viewBox="9 8 36 36" aria-hidden="true"><g stroke-width="3"><path class="b" style="--k:0" d="M17 35V28"/><path class="b" style="--k:1" d="M24 35V21"/><path class="b" style="--k:2" d="M31 35V25"/><path class="b" style="--k:3" d="M38 35V15"/></g></svg>Fábrica</button>
-  <button class="tab" data-aba="garimpo" type="button"><svg viewBox="9 8 36 36" aria-hidden="true"><g class="pica"><path d="M19 37L32 20" stroke-width="4"/><path d="M20 16Q31 19 38 28" stroke-width="3"/></g></svg>Garimpo</button>
+  <button class="tab" data-aba="inicio" type="button"><svg viewBox="9 8 36 36" aria-hidden="true"><g stroke-width="2.6"><path d="M15 26L27 15L39 26"/><path d="M19 24V37H35V24"/></g></svg>Início</button>
+  <button class="tab" data-aba="fabrica" type="button"><svg viewBox="9 8 36 36" aria-hidden="true"><g stroke-width="3"><path class="b" style="--k:0" d="M17 35V28"/><path class="b" style="--k:1" d="M24 35V21"/><path class="b" style="--k:2" d="M31 35V25"/><path class="b" style="--k:3" d="M38 35V15"/></g></svg>Mineração</button>
   <button class="tab" data-aba="timoneiro" type="button"><svg viewBox="9 8 36 36" aria-hidden="true"><g class="leme" stroke-width="2.4"><circle cx="27" cy="26" r="8"/><circle cx="27" cy="26" r="2.2" fill="currentColor" stroke="none"/><path d="M27 13V39M14 26H40M17.8 16.8L36.2 35.2M36.2 16.8L17.8 35.2"/></g></svg>Timoneiro</button>
   <button class="tab" data-aba="engenheiros" type="button"><svg viewBox="9 8 36 36" aria-hidden="true"><g stroke-width="2.4"><g class="lamp"><path d="M23 31Q18 27 18 21.5Q18 14 27 14Q36 14 36 21.5Q36 27 31 31Z"/><path d="M23.5 35H30.5M25 39H29"/></g><path class="raio" d="M27 8.6V10.6M15 12.8L16.4 14.2M39 12.8L37.6 14.2M11.6 22H13.6M40.4 22H42.4"/></g></svg>Engenheiros</button>
   <button class="tab" data-aba="avisos" type="button"><svg viewBox="9 8 36 36" aria-hidden="true"><g class="sino" stroke-width="2.2"><path d="M17 33L20 29V19Q20 13 27 13Q34 13 34 19V29L37 33Z"/><path d="M23 35A4 4 0 0 0 31 35"/></g></svg>Avisos</button>
@@ -270,12 +294,11 @@ function contar() {
 }
 const card = (rotulo, valor, sub, cls) => h('div', { class: 'card' }, h('small', {}, rotulo), h('div', { class: 'big ' + (cls || '') }, valor), sub ? h('div', { class: 'sub' }, sub) : null);
 
-const ORDEM = ['fabrica', 'garimpo', 'timoneiro', 'engenheiros', 'avisos'];
-let E = null, RESERVA_TIM = null, reservaExpandida = false, aba = localStorage.getItem('bilbao_aba') || 'fabrica', aberta = null, verLidas = false, animando = false;
+const ORDEM = ['inicio', 'fabrica', 'timoneiro', 'engenheiros', 'avisos'];   // abas da barra; as outras telas abrem pelos cards do Início
+let E = null, RESERVA_TIM = null, reservaExpandida = false, AGENDA = null, aba = 'inicio', aberta = null, verLidas = false, animando = false;
 const cacheBilbao = 'bilbao_ultima_leitura:' + URL_;
 try { E = JSON.parse(localStorage.getItem(cacheBilbao) || 'null'); } catch {}   // sobrevive a fechar o app: com o Supabase fora, ainda mostra a última leitura
 let carregando = false, conexaoOk = false;
-if (!ORDEM.includes(aba)) aba = 'fabrica';
 let moeda = localStorage.getItem('bilbao_moeda') === 'USD' ? 'USD' : 'BRL', moedaAnt = moeda;
 let lidas = new Set(JSON.parse(localStorage.getItem('bilbao_lidas') || 'null') || []);
 const salvarLidas = () => localStorage.setItem('bilbao_lidas', JSON.stringify([...lidas]));
@@ -381,12 +404,13 @@ const inteiro = v => Math.round(v).toLocaleString('pt-BR');
 function fabrica() {
   const t = E.trading || {}, p = t.progresso, pcs = t.pcs;
   const cls = t.cor === 'ativo' ? 'ok' : t.cor === 'alerta' ? 'warn' : '';
-  const corpo = [h('div', { class: 'topo-card' }, h('small', { style: 'margin:0' }, 'Fábrica · mesa de trading')), h('div', { class: 'titulo ' + cls }, t.estado || '—')];
+  const corpo = [h('div', { class: 'topo-card' }, h('small', { style: 'margin:0' }, 'Mini índice (WIN) · mesa de trading')), h('div', { class: 'titulo ' + cls }, t.estado || '—')];
   if (p) {
     const { b, pct } = barra(p[0], p[1], t.cor);
     corpo.push(h('div', { class: 'prog' },
       h('div', { class: 'l1' }, h('span', { class: 'qtd' }, `${inteiro(p[0])} de ${inteiro(p[1])} ${p[2]}`), h('span', { class: 'pct ' + cls }, num(pct, pctTxt))), b));
   }
+  if (dur(E.resta_win)) corpo.push(h('div', { class: 'sub' }, 'Faltam cerca de ' + dur(E.resta_win)));
   if (pcs) {
     const roda = s => s === 'rodando', n = [pcs.notebook, pcs.segundo].filter(roda).length;
     corpo.push(h('div', { class: 'pcs' },
@@ -398,7 +422,94 @@ function fabrica() {
   if (t.bloco) corpo.push(h('div', { class: 'acoes' },
     botao('Parar mineração', 'perigo', () => comandar({ acao: 'mineracao.parar', titulo: 'Parar a mineração?', texto: 'Pede à Máquina que pare nos dois PCs. Cada um termina a candidata em andamento.', rotulo: 'Parar', perigo: true })),
     botao('Continuar mineração', 'cheio', () => comandar({ acao: 'mineracao.continuar', titulo: 'Continuar a mineração?', texto: 'Pede à Máquina que retome a mineração nos dois PCs.', rotulo: 'Continuar' }))));
-  return [h('div', { class: 'card' }, corpo)];   // as decisões do Engenheiro ficam na aba Engenheiros
+  return [h('div', { class: 'card' }, corpo),   // as decisões do Engenheiro ficam na aba Engenheiros
+    projeto('darwin', 'Darwin (cripto)'), projeto('cinturao', 'Cinturão de Orion')];
+}
+
+// ---------- Início, Darwin, Cinturão, Óregon e Automações (23/12/2026): o mesmo que o PC mostra ----------
+const dur = s => { if (!numOk(s)) return null; if (s < 60) return 'menos de 1 min'; const d = Math.floor(s / 86400), hr = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d} dia${d > 1 ? 's' : ''} ${hr} h` : hr ? `${hr} h ${m} min` : `${m} min`; };
+const corDe = c => c === 'ativo' ? 'ok' : c === 'alerta' ? 'warn' : '';
+const sinal = (v, moedaTxt) => !numOk(v) ? '—' : (v < 0 ? '−' : v > 0 ? '+' : '') + moedaTxt + ' ' + fmt(Math.abs(v));
+const corNum = v => v > 0 ? 'ok' : v < 0 ? 'bad' : '';
+const par = (a, b, cls) => h('div', { class: 'mes' }, h('span', {}, a), h('b', { class: cls || '' }, b));
+const semDados = () => h('div', { class: 'card' }, h('div', { class: 'sub', style: 'margin:0' }, 'Esta parte chega quando o Bilbao do PC publicar a leitura nova.'));
+function projeto(chave, nome) {
+  const s = E[chave] || {}, p = s.progresso, corpo = [h('small', {}, nome), h('div', { class: 'titulo ' + corDe(s.cor) }, s.estado || 'Sem leitura')];
+  if (p) {
+    const { b, pct } = barra(p[0], p[1], s.cor);
+    corpo.push(h('div', { class: 'prog' }, h('div', { class: 'l1' }, h('span', { class: 'qtd' }, `${inteiro(p[0])} de ${inteiro(p[1])} ${p[2]}`), h('span', { class: 'pct' }, num(pct, pctTxt))), b));
+  }
+  if (dur(s.resta)) corpo.push(h('div', { class: 'sub' }, 'Faltam cerca de ' + dur(s.resta)));
+  (s.linhas || []).forEach(l => corpo.push(h('div', { class: 'linha' }, l)));
+  if (aba !== chave) corpo.push(h('div', { class: 'acoes' }, h('button', { class: 'btn cinza', type: 'button', onclick: () => ir(chave) }, 'Ver ' + nome)));
+  return h('div', { class: 'card' }, corpo);
+}
+const operacoesCard = (titulo, lista, linha, vazio) => [h('h2', {}, titulo), h('div', { class: 'card' }, lista && lista.length ? lista.map(linha) : h('div', { class: 'sub', style: 'margin:0' }, vazio))];
+function darwin() {
+  const s = E.darwin;
+  if (!s || !s.estado) return [semDados()];
+  const usd = v => numOk(v) ? 'US$ ' + fmt(v) : '—';
+  const op = x => par(`${x.ativo || '—'} · ${x.lado || '—'}`, sinal(x.res, 'US$'), corNum(x.res));
+  return [h('div', { class: 'card' }, h('small', {}, 'Demo · banca simulada'), h('div', { class: 'titulo ' + (s.demo === 'Demo sem sinal' ? 'warn' : '') }, s.demo || '—'), h('div', { class: 'big' }, usd(s.banca))),
+    h('div', { class: 'grid' }, card('Resultado', sinal(s.resultado, 'US$'), null, corNum(s.resultado)), card('Operações fechadas', String(s.operacoes ?? 0)),
+      card('Estratégias ativas', String(s.ativas ?? 0)), card('Próxima revisão', s.revisao ? dataHora(s.revisao * 1000) : '—')),
+    projeto('darwin', 'Mineração'),
+    ...operacoesCard('Posições abertas', s.posicoes, op, 'Nenhuma posição aberta.'),
+    ...operacoesCard('Últimas operações', s.ultimas, op, 'Nenhuma operação fechada ainda.')];
+}
+function cinturao() {
+  const s = E.cinturao;
+  if (!s || !s.estado) return [semDados()];
+  const r = s.rodadas || [];
+  return [projeto('cinturao', 'Mineração'),
+    h('div', { class: 'grid' }, card('Rodadas concluídas', `${r.filter(x => x.situacao === 'Concluída').length} de ${s.total_rodadas ?? '—'}`), card('Aprovadas nos portões', String(s.aprovadas ?? '—'))),
+    ...operacoesCard('Rodadas', r, x => h('div', { class: 'ajuste-rod' }, par('Rodada ' + x.rodada, x.situacao, x.situacao === 'Rodando' ? 'ok' : ''),
+      h('div', { class: 'sub' }, `Geração ${x.geracao} · ${inteiro(x.avaliadas || 0)} avaliadas · melhor nota ${fmt(x.melhor || 0)}`)), 'Nenhuma rodada registrada.')];
+}
+function oregon() {
+  const s = E.oregon;
+  if (!s || !s.estado) return [semDados()];
+  const pos = s.posicoes || [], p5 = v => numOk(v) ? inteiro(v) : '—';
+  return [h('div', { class: 'card' }, h('small', {}, 'Mini índice · conta demo'), h('div', { class: 'titulo ' + corDe(s.cor) }, s.estado),
+      h('div', { class: 'rot', style: 'margin-top:14px' }, 'Resultado de hoje'), h('div', { class: 'big ' + corNum(s.resultado) }, sinal(s.resultado, 'R$')),
+      (s.linhas || []).map(l => h('div', { class: 'sub' }, l))),
+    h('div', { class: 'grid' }, card('Banca', numOk(s.banca) ? 'R$ ' + fmt(s.banca) : '—'), card('Operações hoje', String(s.operacoes ?? '—'))),
+    ...operacoesCard('Posições abertas', pos, x => h('div', { class: 'ajuste-rod' }, par(x.lado > 0 ? 'Compra' : 'Venda', x.qtd + ' contrato(s)', x.lado > 0 ? 'ok' : 'bad'),
+      h('div', { class: 'sub' }, `Entrada ${p5(x.preco)} · stop ${p5(x.stop_preco)} · alvo ${x.alvo_preco ? p5(x.alvo_preco) : 'sem alvo'}`)), 'Nenhuma posição aberta.'),
+    ...operacoesCard('Últimas operações', s.ultimas, x => par(`${x.quando} · ${x.lado} ${x.qtd}`, sinal(x.rs, 'R$'), corNum(x.rs)), 'Nenhuma operação fechada ainda.'),
+    ...operacoesCard('Crônica do dia', (s.avisos || []).slice().reverse(), a => h('div', { class: 'ajuste-rod' }, par(a.titulo.split(' · ').slice(1).join(' · ') || a.titulo, a.t.slice(11, 16)),
+      h('div', { class: 'sub' }, a.texto)), 'Nenhum aviso desde ontem.')];
+}
+function automacoes() {
+  const p = E.automacoes;
+  if (p == null) return [semDados()];
+  return [h('div', { class: 'card' }, h('small', {}, 'Última conferência'), h('div', { class: 'titulo ' + (p.length ? 'warn' : 'ok') }, p.length ? p.length + ' com problema' : 'Tudo certo'),
+    p.map(x => h('div', { class: 'linha' }, x)),
+    p.length ? h('div', { class: 'acoes' }, botao('Conferir', 'cheio', () => comandar({ acao: 'automacoes.conferir', titulo: 'Conferir as automações?', texto: 'O PC confere as automações agora.', aviso: 'Se ainda houver falhas, abre o Claude Code no PC para corrigir.', rotulo: 'Conferir' }))) : null)];
+}
+const local = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function inicio() {
+  const t = E.trading || {}, g = E.garimpo || {}, tm = E.timoneiro || {}, m = tm.metricas || {}, og = E.oregon || {}, d = E.darwin || {}, ci = E.cinturao || {};
+  const cor = c => c === 'ativo' ? '#93e9ba' : c === 'alerta' ? '#ff9fb8' : '#aebfca';
+  const pct = s => s.progresso ? Math.round(100 * s.progresso[0] / (s.progresso[1] || 1)) + '%' : '';
+  const pools = (g.ranking || {}).pools || [], prob = E.automacoes, pend = pendEng(), nao = (E.noticias || []).filter(n => !lidas.has(n.id)).length;
+  const bloco = (tela, img, titulo, status, c, valor, legenda, larga) => h('button', { class: 'bloco' + (larga ? ' larga' : ''), type: 'button', onclick: () => ir(tela) },
+    h('img', { src: 'emblemas/' + img + '.png', alt: '' }), h('b', {}, titulo), status ? h('span', { class: 'st', style: 'color:' + c }, status) : null,
+    valor !== '' && valor != null ? h('span', { class: 'valor', style: status ? '' : 'color:' + c }, String(valor), h('small', {}, legenda)) : null);
+  const hoje = local(new Date()), prox = AGENDA && AGENDA.filter(e => !e.done && String(e.dt || '').slice(0, 10) >= hoje).sort((a, b) => a.dt.localeCompare(b.dt)).slice(0, 3);
+  return [h('div', { class: 'mosaico' },
+    bloco('oregon', 'oregon', 'ÓREGON', og.estado || 'Sem leitura', cor(og.cor), numOk(og.resultado) ? sinal(og.resultado, 'R$') : '', 'hoje', true),
+    bloco('timoneiro', 'timoneiro', 'TIMONEIRO', tm.estado || 'Sem leitura', cor(tm.cor), tm.metricas ? `${m.dentro || 0}/${(m.dentro || 0) + (m.fora || 0)}` : '', 'na faixa', true),
+    bloco('fabrica', 'trading', 'MINERAÇÃO', t.estado || 'Sem leitura', cor(t.cor), t.progresso ? `${inteiro(t.progresso[0])}/${inteiro(t.progresso[1])}` : '', '', true),
+    bloco('garimpo', 'garimpo', 'GARIMPO', '', cor(g.cor), pools[0] ? inteiro(pools[0].apy) + '%' : '', 'melhor APY', true),
+    bloco('engenheiros', 'engenheiros', 'ENGENHEIROS', '', pend ? '#ff9fb8' : '#aebfca', pend, 'por decidir'),
+    bloco('automacoes', 'automacoes', 'AUTOMAÇÕES', '', prob == null ? '#aebfca' : prob.length ? '#ff9fb8' : '#93e9ba', prob == null ? '' : prob.length || 'OK', prob && prob.length ? 'com problema' : ''),
+    bloco('darwin', 'darwin', 'DARWIN', d.estado || 'Sem leitura', cor(d.cor), pct(d), 'minerado'),
+    bloco('cinturao', 'orion', 'CINTURÃO', ci.estado || 'Sem leitura', cor(ci.cor), pct(ci), 'minerado'),
+    bloco('avisos', 'bilbao', 'NOTIFICAÇÕES', '', nao ? '#a4c9ff' : '#aebfca', nao, 'por ler', true),
+    h('a', { class: 'bloco larga', href: 'index.html', style: 'color:inherit;text-decoration:none' }, h('b', {}, 'AGENDA'),
+      prox && prox.length ? h('div', { class: 'ev' }, prox.flatMap(e => { const dt = String(e.dt); return [h('span', {}, (dt.slice(0, 10) === hoje ? '' : dt.slice(8, 10) + '/' + dt.slice(5, 7) + ' ') + dt.slice(11, 16)), h('i', {}, e.nome || 'Sem nome')]; }))
+        : h('span', { class: 'st' }, AGENDA ? 'Nada pendente.' : 'Sem leitura da agenda.')))];
 }
 
 // Moeda: o PC manda USD e BRL; o seletor só escolhe qual mostrar.
@@ -507,7 +618,8 @@ function garimpo() {
 
 // ---------- Timoneiro (24/11/2026): robô + métricas da carteira (vieram do Garimpo) ----------
 const MODOS = [['reinvestir', 'Reinvestir tudo', 'As taxas voltam para a posição.'],
-  ['so_principal', 'Só o principal', 'As taxas viram dólar e ficam na reserva para reforçar as posições nas quedas.']];
+  ['so_principal', 'Só o principal', 'As taxas viram dólar e ficam na reserva para reforçar as posições nas quedas.'],
+  ['defiverso', 'Estratégia Defiverso', 'Cada pool volta ao capital base: o excedente sai para a reserva e a queda é reposta por ela.']];
 function conteudoReservaTimoneiro() {
   const r = RESERVA_TIM;
   if (!r) return [h('div', { class: 'card' }, h('small', {}, 'Reserva e gatilhos'), h('div', { class: 'sub' }, 'Aguardando publicação do PC.'))];
@@ -593,11 +705,11 @@ function timoneiroAba() {
     f.push(h('h2', {}, 'Taxas coletadas'), h('div', { class: 'card', role: 'radiogroup', 'aria-label': 'O que o robô faz com as taxas' },
       h('small', {}, 'O que o robô faz com as taxas ao refazer uma posição'),
       MODOS.map(([id, nome, desc]) => {
-        const on = id === tm.modo_taxas, bloq = id === 'enviar_taxas' && !tm.enviar_taxas_disponivel;
+        const on = id === tm.modo_taxas, bloq = (id === 'enviar_taxas' && !tm.enviar_taxas_disponivel) || (id === 'defiverso' && !tm.defiverso_disponivel);
         const a = { class: 'opc' + (on ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), onclick: () => on || comandar({ acao: 'timoneiro_taxas', alvo: id,
           titulo: 'Trocar o modo das taxas?', texto: nome + '. Vale a partir do próximo plano.', aviso: id === 'enviar_taxas' ? 'As taxas vão para a EVM principal, no endereço fixo do PC.' : null, rotulo: 'Trocar' }) };
         if (bloq || (!on && !pcOk())) a.disabled = '';
-        return h('button', a, h('i', {}), h('span', {}, nome, h('small', {}, bloq ? 'Indisponível: destino das taxas não configurado no PC.' : desc)));
+        return h('button', a, h('i', {}), h('span', {}, nome, h('small', {}, bloq ? (id === 'defiverso' ? 'Ainda não liberada no PC.' : 'Indisponível: destino das taxas não configurado no PC.') : desc)));
       })));
   }
   if (mes && mes.atual) {
@@ -681,7 +793,7 @@ function avisos() {
 function desenhar(modo) {
   const t = $('#tela');
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.aba === aba));
-  const nav = $('nav'); nav.style.setProperty('--idx', ORDEM.indexOf(aba));
+  const nav = $('nav'); nav.style.setProperty('--idx', Math.max(0, ORDEM.indexOf(aba)));
   nav.querySelectorAll('.tab .n').forEach(x => x.remove());
   if (!E) { t.className = ''; t.replaceChildren(h('div', { class: 'sk' }), h('div', { class: 'sk', style: 'height:150px' }), h('div', { class: 'sk' })); return; }
   const nao = (E.noticias || []).filter(n => !lidas.has(n.id)).length;
@@ -690,7 +802,12 @@ function desenhar(modo) {
   if (pend) nav.querySelector('[data-aba=engenheiros]').append(h('span', { class: 'n eng' }, String(pend)));
   animando = !!modo;
   t.className = modo || '';
-  const filhos = { fabrica, garimpo, timoneiro: timoneiroAba, engenheiros, avisos }[aba]();
+  const filhos = { inicio, fabrica, garimpo, timoneiro: timoneiroAba, engenheiros, avisos, darwin, cinturao, oregon, automacoes }[aba]();
+  const titulo = { garimpo: 'GARIMPO', darwin: 'DARWIN', cinturao: 'CINTURÃO DE ORION', oregon: 'ÓREGON', automacoes: 'AUTOMAÇÕES' }[aba];
+  if (titulo) {
+    const v = h('button', { class: 'voltar', type: 'button', onclick: () => history.back() }, 'Voltar'); v.insertAdjacentHTML('afterbegin', VOLTA);
+    filhos.unshift(h('div', { class: 'tit-tela' }, v, h('h3', {}, titulo)));
+  }
   t.replaceChildren(...filhos);
   [...t.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 9)));
   if (modo) contar();
@@ -700,10 +817,11 @@ function tocar(nome) {
   const b = document.querySelector(`.tab[data-aba=${nome}]`); if (!b) return;
   b.classList.remove('tocar'); void b.offsetWidth; b.classList.add('tocar'); setTimeout(() => b.classList.remove('tocar'), 1000);
 }
-function ir(nova) {
-  const mesma = nova === aba;
-  const modo = ORDEM.indexOf(nova) >= ORDEM.indexOf(aba) ? 'd' : 'e';
-  aba = nova; aberta = null; localStorage.setItem('bilbao_aba', aba);
+function ir(nova, voltando) {
+  const mesma = nova === aba, pos = x => ORDEM.includes(x) ? ORDEM.indexOf(x) : ORDEM.length;
+  const modo = pos(nova) >= pos(aba) ? 'd' : 'e';
+  if (!voltando && !mesma) history.pushState({ aba: nova }, '');   // o "voltar" do celular anda entre as telas
+  aba = nova; aberta = null;
   vibra(8); tocar(nova); desenhar(mesma ? 'f' : modo); window.scrollTo({ top: 0, behavior: reduz ? 'auto' : 'smooth' });
 }
 
@@ -716,6 +834,7 @@ async function carregar() {
     conexaoOk = true;
     try { TIM = (await lerChave('timoneiro_previa')) || null; } catch {}   // sem a chave, a seção do Timoneiro só não aparece
     try { RESERVA_TIM = (await lerChave('timoneiro_reserva')) || null; } catch {} // publicação independente do widget
+    try { const ev = await lerChave('eventos'); AGENDA = Array.isArray(ev) ? ev : null; } catch {}   // a agenda é a do próprio Tracker
     if (!E && !localStorage.getItem('bilbao_lidas')) {   // 1ª vez: o que tem mais de 1 dia já nasce lido
       const corte = Date.now() - 864e5;
       (v.noticias || []).forEach(n => { if (new Date(n.quando).getTime() < corte) lidas.add(n.id); });
@@ -744,6 +863,7 @@ async function carregar() {
   }
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => ir(b.dataset.aba));
+window.addEventListener('popstate', e => ir((e.state || {}).aba || 'inicio', true));
 $('#quando').onclick = () => { vibra(6); carregar(true); };
 marcarCfg(); desenhar(); carregar();
 setInterval(carregar, 30000);
