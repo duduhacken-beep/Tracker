@@ -90,7 +90,7 @@
   .lin:last-child { border-bottom:0; }
   .lin > span.txt { flex:1; min-width:0; } .lin b { display:block; font-weight:800; font-size:14.5px; } .lin .st { display:block; font-size:12px; font-weight:700; color:var(--soft); }
   .lin .val { font-weight:800; white-space:nowrap; } .lin .barra { display:block; height:5px; margin-top:6px; }
-  .em { width:46px; height:46px; border-radius:14px; background:#161b33; display:grid; place-items:center; flex:none; } .em img { width:40px; height:40px; object-fit:contain; }
+  .em { width:46px; height:46px; flex:none; } .em img { width:46px; height:46px; display:block; }
   .ponto { width:10px; height:10px; border-radius:50%; background:var(--vermelho); flex:none; } .ponto.ambar { background:#e08a00; }
   .card.lin { background:var(--card); }
   .lin .ver { font-weight:800; font-size:13px; color:var(--azul); }
@@ -442,7 +442,7 @@ const reservaTotal = () => { const r = RESERVA_TIM; return r && numOk(r.total_us
 const redeNome = n => n === 'bsc' ? 'BSC' : String(n || '').replace(/^./, c => c.toUpperCase());
 
 const linha = (tela, img, nome, status, cls, valor, prog) => h('button', { class: 'lin', type: 'button', onclick: () => ir(tela) },
-  h('span', { class: 'em' }, h('img', { src: 'emblemas/' + img + '.png', alt: '' })),
+  h('span', { class: 'em' }, h('img', { src: 'emblemas/' + img + '.svg', alt: '' })),
   h('span', { class: 'txt' }, h('b', {}, nome), h('span', { class: 'st ' + (cls || '') }, status), prog ? barra(prog[0], prog[1], cls === 'ok' ? 'ativo' : cls === 'warn' ? 'alerta' : '').b : null),
   h('span', { class: 'val' }, valor ?? ''));
 function linhasRobos() {
@@ -651,7 +651,7 @@ function timoneiroAba() {
   const marca = h('i', {}), corHf = hf ? (hf.valor < 1.5 ? 'bad' : hf.valor < 2 ? 'warn' : 'ok') : '';
   if (hf) { const pos = Math.max(2, Math.min(98, (hf.valor - 1) / 2 * 100)); marca.style.left = animando ? '2%' : pos + '%'; if (animando) requestAnimationFrame(() => requestAnimationFrame(() => { marca.style.left = pos + '%'; })); }
   const f = [h('div', { class: 'cabeca' }, h('div', {}, h('div', { class: 'titulo', style: 'font-size:30px' }, 'Timoneiro'), h('div', { class: 'sub ' + cls, style: 'margin:2px 0 0;font-weight:800' }, tm.estado || 'Sem dados do robô')),
-      h('img', { src: 'emblemas/timoneiro.png', alt: '' })),
+      h('img', { src: 'emblemas/timoneiro.svg', alt: '' })),
     tm.motivo_pausa ? h('div', { class: 'card' }, h('div', { class: 'sub', style: 'margin:0' }, tm.motivo_pausa)) : null,
     h('div', { class: 'saldo' }, h('span', { class: 'rot' }, 'Saldo'), h('div', { class: 'big' }, saldoOk ? dinNum(m.saldo_usd, m.saldo_usd * fx) : (m.saldo || '—'))),
     h('div', { class: 'card' },
