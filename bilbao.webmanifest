@@ -6,7 +6,7 @@
  "start_url": "bilbao.html",
  "scope": "bilbao.html",
  "display": "standalone",
- "background_color": "#f4f5f9",
+ "background_color": "#2b46e0",
  "theme_color": "#f4f5f9",
  "icons": [
   {

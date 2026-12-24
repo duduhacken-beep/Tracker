@@ -97,10 +97,6 @@
 
   .ganho { background:var(--azul); color:#fff; border-radius:24px; padding:18px 20px; margin-bottom:12px; font-size:13px; }
   .ganho .big { font-size:42px; margin:2px 0; }
-  .bars { display:flex; align-items:flex-end; gap:8px; height:62px; margin:12px 0 6px; }
-  .bars div { flex:0 1 56px; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; font-size:10px; }
-  .bars i { width:100%; min-height:4px; background:#ffffff66; border-radius:5px; } .bars div:last-child i { background:#fff; }
-  .ganho .entre { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font-weight:700; }
   .titulo-tela { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin:4px 2px 12px; }
   .titulo-tela h3 { font-size:30px; font-weight:800; letter-spacing:-.02em; } .titulo-tela span { font-size:12px; color:var(--soft); }
   .cabeca { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 2px 8px; } .cabeca img { width:68px; height:68px; object-fit:contain; }
@@ -169,13 +165,37 @@
   .faixa-bar.fora i { background:#b4690e; }
   .faixa-num { display:flex; justify-content:space-between; gap:6px; font-size:11px; }
   .faixa-num span { opacity:.65; }
-  .bars.dias { gap:4px; height:76px; margin-bottom:2px; }
-  .bars.dias button { flex:1; min-width:0; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; font:inherit; font-size:10px; color:inherit; background:none; border:0; padding:0; }
-  .bars.dias i { background:#ffffff99; }
-  .dia-leg { font-weight:700; margin-bottom:4px; }
+  /* abertura (24/12/2026): o robô do ícone se desenha, acorda, e a tela se fecha em círculo sobre o app. Some sozinha, só com CSS. */
+  #abre { position:fixed; inset:0; z-index:999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:#2b46e0; color:#fff; clip-path:circle(150% at 50% 46%); animation:ab-sai .5s cubic-bezier(.7,0,.25,1) 1.75s forwards; }
+  #abre svg { width:min(54vw,230px); height:auto; overflow:visible; animation:ab-pulo .5s cubic-bezier(.34,1.7,.5,1) 1.12s both; transform-origin:50% 70%; }
+  #abre .cabeca { fill:none; stroke:#fff; stroke-width:6; stroke-linecap:round; stroke-dasharray:102 102; stroke-dashoffset:101; animation:ab-traco .7s cubic-bezier(.6,0,.2,1) .05s forwards; }
+  #abre .haste { transform-origin:50px 31px; animation:ab-sobe .25s cubic-bezier(.34,1.6,.5,1) .65s both; }
+  #abre .bola { transform-origin:50px 19px; animation:ab-pop .35s cubic-bezier(.34,2.2,.5,1) .82s both; }
+  #abre .onda { fill:none; stroke:#fff; stroke-width:1.5; transform-origin:50px 19px; opacity:0; animation:ab-onda .7s ease-out 1.05s; }
+  #abre .olho { transform-origin:50% 53px; transform-box:view-box; animation:ab-olho .75s ease-out .9s both; }
+  #abre .olho.e { transform-origin:38px 53px; } #abre .olho.d { transform-origin:62px 53px; }
+  #abre b { font-size:34px; font-weight:800; letter-spacing:-.02em; animation:ab-nome .45s cubic-bezier(.2,.9,.3,1) 1.1s both; }
+  @keyframes ab-traco { to { stroke-dashoffset:0; } }
+  @keyframes ab-sobe { from { transform:scaleY(0); } }
+  @keyframes ab-pop { from { transform:scale(0); } }
+  @keyframes ab-onda { from { opacity:.9; transform:scale(1); } to { opacity:0; transform:scale(3.2); } }
+  @keyframes ab-olho { 0% { transform:scaleY(0); } 30% { transform:scaleY(1.15); } 45% { transform:scaleY(1); } 65% { transform:scaleY(1); } 76% { transform:scaleY(.08); } 100% { transform:scaleY(1); } }
+  @keyframes ab-pulo { 0% { transform:none; } 40% { transform:scale(1.08,.94); } 100% { transform:none; } }
+  @keyframes ab-nome { from { opacity:0; transform:translateY(18px); } }
+  @keyframes ab-sai { to { clip-path:circle(0 at 50% 46%); visibility:hidden; } }
+  @media (prefers-reduced-motion:reduce) { #abre { display:none; } }
 </style>
 </head>
 <body>
+<div id="abre" aria-hidden="true" onclick="this.remove()" onanimationend="if(event.animationName==='ab-sai')this.remove()">
+  <svg viewBox="0 0 100 100" fill="#fff">
+    <rect class="cabeca" x="17" y="31" width="66" height="44" rx="22" pathLength="100"/>
+    <rect class="haste" x="47" y="19" width="6" height="13" rx="3"/>
+    <circle class="onda" cx="50" cy="19" r="5.5"/><circle class="bola" cx="50" cy="19" r="5.5"/>
+    <rect class="olho e" x="34" y="45" width="8" height="16" rx="4"/><rect class="olho d" x="58" y="45" width="8" height="16" rx="4"/>
+  </svg>
+  <b>Bilbao</b>
+</div>
 <header>
   <div><h1>Bilbao</h1><button id="quando" type="button" aria-label="Atualizar agora"><i></i><span>Conectando…</span></button></div>
   <span class="dir"><span class="moeda" role="group" aria-label="Moeda"><button type="button" data-moeda="BRL">R$</button><button type="button" data-moeda="USD">US$</button></span><button id="cfg" type="button">Controle</button></span>
@@ -469,22 +489,10 @@ function precisa() {
   return [h('h2', {}, 'Precisa de você'), h('div', { class: 'card lista' }, itens.length ? itens : h('div', { class: 'sub', style: 'margin:0;padding:12px 0' }, 'Nada esperando por você.'))];
 }
 function ganho() {
-  const tx = E.taxas || {}, mes = tx.mes, a = mes && mes.atual, lido = tx.lidas && tx.taxas_usd != null, parcial = lido && tx.lidas !== tx.pools;
+  const tx = E.taxas || {}, lido = tx.lidas && tx.taxas_usd != null, parcial = lido && tx.lidas !== tx.pools;
   return h('div', { class: 'ganho' }, 'Taxas nas últimas 24 horas',
     h('div', { class: 'big' }, lido ? [parcial || tx.estimada ? '≈ ' : '', dinNum(tx.taxas_usd, tx.taxas_brl)] : '—'),
-    parcial ? h('div', {}, `${tx.lidas} de ${tx.pools} posições lidas`) : null,
-    graficoDiario(),
-    a ? h('div', { class: 'entre' }, h('span', {}, a.nome), h('span', {}, dinNum(a.usd, a.brl))) : null);
-}
-// taxas de cada dia (24/12/2026); tocar na barra mostra o valor dela. O dia de hoje ainda está somando.
-function graficoDiario() {
-  const r = RESERVA_TIM || {}, ds = r.taxas_dia || [];
-  if (ds.length < 2) return null;
-  const max = Math.max(...ds.map(x => x[1]), 1), hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-  const rotulo = ([d, v, falta]) => (d === hoje ? 'Hoje, até agora' : d.slice(8, 10) + '/' + d.slice(5, 7)) + ' · ' + din(v, numOk(r.fx) ? v * r.fx : null) + (falta ? ' · incompleto' : '');
-  const leg = h('div', { class: 'dia-leg', 'aria-live': 'polite' }, rotulo(ds.filter(x => x[0] !== hoje).pop() || ds[ds.length - 1]));
-  return [h('div', { class: 'bars dias' }, ds.map(x => h('button', { type: 'button', 'aria-label': rotulo(x), onclick: () => { leg.textContent = rotulo(x); } },
-    h('i', { style: 'height:' + Math.round(70 * x[1] / max) + '%' + (x[0] === hoje || x[2] ? ';opacity:.45' : '') }), x[0].slice(8, 10)))), leg];
+    parcial ? h('div', {}, `${tx.lidas} de ${tx.pools} posições lidas`) : null);
 }
 function cartaoReserva() {
   const liq = liquido7();
