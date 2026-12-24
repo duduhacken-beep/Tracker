@@ -202,12 +202,14 @@
 </header>
 <div id="aviso" role="status"></div>
 <main id="tela"></main>
+<section id="page-trading" hidden><h2>Estratégias incubadas</h2><div class="sub" id="tr-data"></div><div class="tr-pills" id="tr-grupos" role="tablist" aria-label="Grupo de estratégias"></div><div class="tr-pills" id="tr-abas" role="tablist" aria-label="Seção da Incubadora"></div><div id="tr-corpo"></div></section>
 <nav aria-label="Seções">
   <button class="tab" data-aba="inicio" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Hoje</button>
   <button class="tab" data-aba="robos" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>Robôs</button>
   <button class="tab" data-aba="avisos" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg>Avisos</button>
 </nav>
 <div class="veu" id="veu"><div class="folha" role="dialog" aria-modal="true" aria-labelledby="ftitulo"><i class="alca"></i><h3 id="ftitulo"></h3><div id="fcorpo"></div><div class="estado" id="festado" role="status" aria-live="polite"></div><div class="acoes" id="fbotoes"></div></div></div>
+<script src="incubadora.js"></script>
 <script>
 // Mesma configuração do Tracker (localStorage sb_url / sb_key). Nada de chave no código: o repositório é público.
 let URL_ = localStorage.getItem('sb_url') || '', KEY = localStorage.getItem('sb_key') || '';
@@ -367,8 +369,7 @@ function fabrica() {
   if (t.bloco) corpo.push(h('div', { class: 'acoes' },
     botao('Parar mineração', 'perigo', () => comandar({ acao: 'mineracao.parar', titulo: 'Parar a mineração?', texto: 'Pede à Máquina que pare nos dois PCs. Cada um termina a candidata em andamento.', rotulo: 'Parar', perigo: true })),
     botao('Continuar mineração', 'cheio', () => comandar({ acao: 'mineracao.continuar', titulo: 'Continuar a mineração?', texto: 'Pede à Máquina que retome a mineração nos dois PCs.', rotulo: 'Continuar' }))));
-  return [h('div', { class: 'card' }, corpo),   // as decisões do Engenheiro ficam na aba Engenheiros
-    projeto('darwin', 'Darwin (cripto)'), projeto('cinturao', 'Cinturão de Orion')];
+  return [h('div', { class: 'card' }, corpo)];   // as decisões do Engenheiro ficam na aba Engenheiros; a Incubadora vem logo abaixo
 }
 
 // ---------- Início, Darwin, Cinturão, Óregon e Automações (23/12/2026): o mesmo que o PC mostra ----------
@@ -800,6 +801,9 @@ function desenhar(modo) {
   if (!E) { t.className = ''; t.replaceChildren(h('div', { class: 'sk' }), h('div', { class: 'sk', style: 'height:150px' }), h('div', { class: 'sk' })); return; }
   const nao = (E.noticias || []).filter(n => !lidas.has(n.id)).length;
   if (nao) nav.querySelector('[data-aba=avisos]').append(h('span', { class: 'n' }, String(nao)));
+  // fora do #tela: a atualização de 30 s não apaga a busca, a rolagem nem os gráficos
+  $('#page-trading').hidden = aba !== 'fabrica';
+  if (aba === 'fabrica') window.Incubadora?.(() => lerChave('trading_estrategias'));
   animando = !!modo;
   t.className = modo || '';
   const filhos = { inicio, robos, fabrica, garimpo, timoneiro: timoneiroAba, engenheiros, avisos, darwin, cinturao, carteiras, oregon, automacoes }[aba]();
