@@ -466,7 +466,8 @@ function cartaoReserva() {
   const liq = liquido7();
   return h('button', { class: 'card', type: 'button', style: 'display:block;width:100%;text-align:left;padding:14px 16px;border:0;margin-bottom:0;font:inherit;color:inherit', onclick: () => { reservaExpandida = true; ir('timoneiro'); } },
     h('span', { class: 'mes' }, h('span', {}, 'Em reserva no Timoneiro'), h('b', { style: 'font-size:20px' }, reservaTotal())),
-    liq ? h('span', { class: 'mes' }, h('span', {}, 'Líquido em 7 dias'), liq) : null);
+    liq ? h('span', { class: 'mes' }, h('span', {}, 'Líquido em 7 dias'), liq) : null,
+    (RESERVA_TIM || {}).capital_parado_usd >= 1 ? h('span', { class: 'mes' }, h('span', {}, 'Capital parado'), h('b', {}, dinEm(RESERVA_TIM.capital_parado_usd, 'USD'))) : null);
 }
 function inicio() {
   const hoje = local(new Date()), prox = AGENDA && AGENDA.filter(e => !e.done && String(e.dt || '').slice(0, 10) >= hoje).sort((a, b) => a.dt.localeCompare(b.dt)).slice(0, 3);
