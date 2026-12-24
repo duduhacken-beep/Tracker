@@ -10,31 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="Bilbao">
 <meta name="theme-color" content="#f4f5f9">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script>
-  // Ícone do app = o dock do Bilbao do PC (barras, picareta e sino). Vira PNG para o iOS e o Android aceitarem.
-  const _svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#223a3d'/><stop offset='1' stop-color='#0f1c1e'/></linearGradient></defs><rect width='100' height='100' rx='22' fill='url(#g)'/><rect x='8' y='32' width='84' height='36' rx='18' fill='#213538'/><g fill='none' stroke-linecap='round' stroke-linejoin='round'><g transform='translate(12.4 34.9) scale(.56)' stroke='#93e9ba' stroke-width='3.6'><path d='M17 35V28M24 35V21M31 35V25M38 35V15'/></g><g transform='translate(34.9 34.9) scale(.56)' stroke='#ffcc79'><path d='M19 37L32 20' stroke-width='4.4'/><path d='M20 16Q31 19 38 28' stroke-width='3.6'/></g><g transform='translate(57.4 34.9) scale(.56)' stroke='#a4c9ff' stroke-width='2.8'><path d='M17 33L20 29V19Q20 13 27 13Q34 13 34 19V29L37 33Z'/><path d='M23 35A4 4 0 0 0 31 35'/></g></g></svg>`;
-  const _svgUrl = 'data:image/svg+xml,' + encodeURIComponent(_svg);
-  function _manifesto(icones) {
-    const m = { name: 'Bilbao', short_name: 'Bilbao', start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ''),
-      display: 'standalone', background_color: '#f4f5f9', theme_color: '#f4f5f9', icons: icones };
-    const l = document.createElement('link'); l.rel = 'manifest';
-    l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
-    document.head.appendChild(l);
-  }
-  (function () {
-    const apple = document.createElement('link'); apple.rel = 'apple-touch-icon'; apple.href = _svgUrl; document.head.appendChild(apple);
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const png = s => { const c = document.createElement('canvas'); c.width = c.height = s; c.getContext('2d').drawImage(img, 0, 0, s, s); return c.toDataURL('image/png'); };
-        apple.href = png(180);
-        _manifesto([192, 512].map(s => ({ src: png(s), sizes: s + 'x' + s, type: 'image/png', purpose: 'any' })));
-      } catch (e) { _manifesto([{ src: _svgUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }]); }
-    };
-    img.onerror = () => _manifesto([{ src: _svgUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }]);
-    img.src = _svgUrl;
-  })();
-</script>
+<link rel="manifest" href="bilbao.webmanifest">
+<link rel="icon" type="image/png" href="emblemas/app-192.png">
+<link rel="apple-touch-icon" href="emblemas/app-180.png">
 <style>
   /* proposta B, claro (23/12/2026) */
   :root { --bg:#f4f5f9; --card:#fff; --ink:#141828; --soft:#687089; --azul:#2b46e0; --cinza:#e6e8f0; --linha:#eceef4; --verde:#13794a; --ambar:#a85a08; --vermelho:#c42b41; --mola:cubic-bezier(.34,1.45,.5,1); --suave:cubic-bezier(.2,.8,.2,1); }
@@ -444,9 +422,21 @@ function linhasRobos() {
     linha('oregon', 'oregon', 'Óregon', og.estado || 'Sem leitura', corDe(og.cor), numOk(og.resultado) ? sinalM(og.resultado, 'BRL') : ''),
     linha('garimpo', 'garimpo', 'Garimpo', pools[0] ? 'Melhor APY do ranking' : 'Sem ranking nesta leitura', corDe(g.cor), pools[0] ? inteiro(pools[0].apy) + '%' : '')];
 }
+// Robôs são os que já operam; o resto ainda está minerando
+function blocosRobos() {
+  const [tim, mini, darw, cint, oreg, gar] = linhasRobos();
+  return [h('h2', {}, 'Robôs'), h('div', { class: 'card lista' }, tim, oreg), h('h2', {}, 'Mineração'), h('div', { class: 'card lista' }, mini, darw, cint, gar)];
+}
+// retirado menos devolvido nos últimos 7 dias, só a carteira do robô (card "Líquido" do painel)
+function liquido7() {
+  const v = ((RESERVA_TIM || {}).fluxo7d || {}).liquido;
+  if (!numOk(v)) return null;
+  return h('b', { class: corNum(v) }, sinalM(v, 'USD'));
+}
 function robos() {
   const prob = E.automacoes, pend = pendEng();
-  return [h('div', { class: 'titulo-tela' }, h('h3', {}, 'Robôs')), h('div', { class: 'card lista' }, linhasRobos()),
+  const [, ...blocos] = blocosRobos();   // o título da tela já é "Robôs"
+  return [h('div', { class: 'titulo-tela' }, h('h3', {}, 'Robôs')), ...blocos,
     h('h2', {}, 'Cuidando deles'), h('div', { class: 'card lista' },
       linha('engenheiros', 'engenheiros', 'Engenheiros', pend ? pend + ' por decidir' : 'Nada por decidir', pend ? 'bad' : '', ''),
       linha('automacoes', 'automacoes', 'Automações', prob == null ? 'Sem leitura' : prob.length ? prob.length + ' com problema' : 'Tudo certo', prob && prob.length ? 'warn' : prob ? 'ok' : '', ''))];
@@ -473,16 +463,15 @@ function ganho() {
     a ? h('div', { class: 'entre' }, h('span', {}, a.nome), h('span', {}, dinNum(a.usd, a.brl))) : null);
 }
 function cartaoReserva() {
-  const r = RESERVA_TIM, velha = r && (!Number.isFinite(Date.parse(r.reserva_em)) || Date.now() - Date.parse(r.reserva_em) > 25 * 60000);
-  return h('button', { class: 'card lin', type: 'button', style: 'padding:14px 16px;border:0;margin-bottom:0', onclick: () => { reservaExpandida = true; ir('timoneiro'); } },
-    h('span', { class: 'txt' }, h('b', {}, 'Em reserva no Timoneiro'),
-      h('span', { class: 'st ' + (velha ? 'warn' : '') }, !r ? 'Aguardando publicação do PC' : (velha ? 'Leitura antiga, ' : '') + (r.redes || []).filter(x => x.usd >= 0.01).map(x => redeNome(x.rede)).join(', '))),
-    h('span', { class: 'val', style: 'font-size:20px' }, reservaTotal()));
+  const liq = liquido7();
+  return h('button', { class: 'card', type: 'button', style: 'display:block;width:100%;text-align:left;padding:14px 16px;border:0;margin-bottom:0;font:inherit;color:inherit', onclick: () => { reservaExpandida = true; ir('timoneiro'); } },
+    h('span', { class: 'mes' }, h('span', {}, 'Em reserva no Timoneiro'), h('b', { style: 'font-size:20px' }, reservaTotal())),
+    liq ? h('span', { class: 'mes' }, h('span', {}, 'Líquido em 7 dias'), liq) : null);
 }
 function inicio() {
   const hoje = local(new Date()), prox = AGENDA && AGENDA.filter(e => !e.done && String(e.dt || '').slice(0, 10) >= hoje).sort((a, b) => a.dt.localeCompare(b.dt)).slice(0, 3);
   return [h('div', { class: 'titulo-tela' }, h('h3', {}, 'Hoje'), h('span', {}, new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }))),
-    ganho(), cartaoReserva(), ...precisa(), h('h2', {}, 'Robôs'), h('div', { class: 'card lista' }, linhasRobos()),
+    ganho(), cartaoReserva(), ...precisa(), ...blocosRobos(),
     h('h2', {}, 'Agenda'), h('a', { class: 'card', href: 'index.html', style: 'display:block;color:inherit;text-decoration:none' },
       prox && prox.length ? prox.map(e => { const dt = String(e.dt); return h('div', { class: 'mes' }, h('span', {}, e.nome || 'Sem nome'), h('b', {}, (dt.slice(0, 10) === hoje ? '' : dt.slice(8, 10) + '/' + dt.slice(5, 7) + ' ') + dt.slice(11, 16))); })
         : h('div', { class: 'sub', style: 'margin:0' }, AGENDA ? 'Nada pendente.' : 'Sem leitura da agenda.'))];
@@ -638,6 +627,7 @@ function timoneiroAba() {
     h('div', { class: 'saldo' }, h('span', { class: 'rot' }, 'Saldo do robô'), h('div', { class: 'big' }, saldoOk ? dinNum(m.saldo_usd, m.saldo_usd * fx) : (m.saldo || '—'))),
     h('div', { class: 'card' },
       kv('Em reserva', reservaTotal()),
+      liquido7() ? h('div', { class: 'kv' }, h('span', {}, 'Líquido em 7 dias'), liquido7()) : null,
       kv('Taxas em 24 horas', lidas24 ? [tx.lidas !== tx.pools || tx.estimada ? '≈ ' : '', dinNum(tx.taxas_usd, tx.taxas_brl), tx.lidas !== tx.pools ? ` (${tx.lidas} de ${tx.pools})` : ''] : '—'),
       kv('Taxas a recolher', pendOk ? dinNum(m.pend_usd, m.pend_usd * fx) : (m.taxas || '—')),
       kv('Dentro da faixa', String(m.dentro ?? '—')),
@@ -732,6 +722,7 @@ function avisos() {
     h('button', { class: verLidas ? '' : 'on', onclick: () => { verLidas = false; desenhar('f'); } }, 'Por ler ' + nao.length),
     h('button', { class: verLidas ? 'on' : '', onclick: () => { verLidas = true; desenhar('f'); } }, 'Lidas'))];
   const pend = pendEng();
+  if (!verLidas && nao.length) f.push(h('div', { class: 'acoes', style: 'margin:0 0 12px' }, h('button', { class: 'btn cinza', type: 'button', onclick: () => { nao.forEach(n => lidas.add(n.id)); salvarLidas(); vibra(6); desenhar('f'); } }, 'Marcar todas como lidas')));
   if (pend) f.push(h('div', { class: 'card lista' }, linha('engenheiros', 'engenheiros', pend + (pend > 1 ? ' decisões esperando' : ' decisão esperando'), 'Aprovar ou recusar', 'bad', '')));
   if (!lista.length) f.push(h('div', { class: 'vazio' }, 'Nenhuma notificação nesta lista.'));
   let ult = '';
