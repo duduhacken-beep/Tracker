@@ -428,6 +428,7 @@ function blocosRobos() {
   return [h('h2', {}, 'Robôs'), h('div', { class: 'card lista' }, tim, oreg), h('h2', {}, 'Mineração'), h('div', { class: 'card lista' }, mini, darw, cint, gar)];
 }
 // retirado menos devolvido nos últimos 7 dias, só a carteira do robô (card "Líquido" do painel)
+const rotuloLiquido = () => { const f = (RESERVA_TIM || {}).fluxo7d || {}; return f.desde_inicio ? 'Líquido desde ' + f.de.slice(8, 10) + '/' + f.de.slice(5, 7) : 'Líquido em 7 dias'; };
 function liquido7() {
   const v = ((RESERVA_TIM || {}).fluxo7d || {}).liquido;
   if (!numOk(v)) return null;
@@ -466,7 +467,7 @@ function cartaoReserva() {
   const liq = liquido7();
   return h('button', { class: 'card', type: 'button', style: 'display:block;width:100%;text-align:left;padding:14px 16px;border:0;margin-bottom:0;font:inherit;color:inherit', onclick: () => { reservaExpandida = true; ir('timoneiro'); } },
     h('span', { class: 'mes' }, h('span', {}, 'Em reserva no Timoneiro'), h('b', { style: 'font-size:20px' }, reservaTotal())),
-    liq ? h('span', { class: 'mes' }, h('span', {}, 'Líquido em 7 dias'), liq) : null,
+    liq ? h('span', { class: 'mes' }, h('span', {}, rotuloLiquido()), liq) : null,
     (RESERVA_TIM || {}).capital_parado_usd >= 1 ? h('span', { class: 'mes' }, h('span', {}, 'Capital parado'), h('b', {}, dinEm(RESERVA_TIM.capital_parado_usd, 'USD'))) : null);
 }
 function inicio() {
@@ -628,7 +629,7 @@ function timoneiroAba() {
     h('div', { class: 'saldo' }, h('span', { class: 'rot' }, 'Saldo do robô'), h('div', { class: 'big' }, saldoOk ? dinNum(m.saldo_usd, m.saldo_usd * fx) : (m.saldo || '—'))),
     h('div', { class: 'card' },
       kv('Em reserva', reservaTotal()),
-      liquido7() ? h('div', { class: 'kv' }, h('span', {}, 'Líquido em 7 dias'), liquido7()) : null,
+      liquido7() ? h('div', { class: 'kv' }, h('span', {}, rotuloLiquido()), liquido7()) : null,
       kv('Taxas em 24 horas', lidas24 ? [tx.lidas !== tx.pools || tx.estimada ? '≈ ' : '', dinNum(tx.taxas_usd, tx.taxas_brl), tx.lidas !== tx.pools ? ` (${tx.lidas} de ${tx.pools})` : ''] : '—'),
       kv('Taxas a recolher', pendOk ? dinNum(m.pend_usd, m.pend_usd * fx) : (m.taxas || '—')),
       kv('Dentro da faixa', String(m.dentro ?? '—')),
