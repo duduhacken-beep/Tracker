@@ -169,6 +169,10 @@
   .faixa-bar.fora i { background:#b4690e; }
   .faixa-num { display:flex; justify-content:space-between; gap:6px; font-size:11px; }
   .faixa-num span { opacity:.65; }
+  .bars.dias { gap:4px; height:76px; margin-bottom:2px; }
+  .bars.dias button { flex:1; min-width:0; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; font:inherit; font-size:10px; color:inherit; background:none; border:0; padding:0; }
+  .bars.dias i { background:#ffffff99; }
+  .dia-leg { font-weight:700; margin-bottom:4px; }
 </style>
 </head>
 <body>
@@ -466,14 +470,21 @@ function precisa() {
 }
 function ganho() {
   const tx = E.taxas || {}, mes = tx.mes, a = mes && mes.atual, lido = tx.lidas && tx.taxas_usd != null, parcial = lido && tx.lidas !== tx.pools;
-  const max = a ? Math.max(...mes.meses.map(x => x.usd), 1) : 1;
-  const ult = a ? [...mes.meses].sort((x, y) => String(x.mes || x.id || '').localeCompare(String(y.mes || y.id || ''))).slice(-12) : [];
   return h('div', { class: 'ganho' }, 'Taxas nas últimas 24 horas',
     h('div', { class: 'big' }, lido ? [parcial || tx.estimada ? '≈ ' : '', dinNum(tx.taxas_usd, tx.taxas_brl)] : '—'),
     parcial ? h('div', {}, `${tx.lidas} de ${tx.pools} posições lidas`) : null,
-    ult.length > 1 ? h('div', { class: 'bars', role: 'img', 'aria-label': 'Taxas por mês: ' + ult.map(x => x.nome + ' ' + din(x.usd, x.brl)).join(', ') },
-      ult.map(x => h('div', {}, h('i', { style: 'height:' + Math.round(70 * x.usd / max) + '%' }), String(x.nome).slice(0, 3).toLowerCase()))) : null,
+    graficoDiario(),
     a ? h('div', { class: 'entre' }, h('span', {}, a.nome), h('span', {}, dinNum(a.usd, a.brl))) : null);
+}
+// taxas de cada dia (24/12/2026); tocar na barra mostra o valor dela. O dia de hoje ainda está somando.
+function graficoDiario() {
+  const r = RESERVA_TIM || {}, ds = r.taxas_dia || [];
+  if (ds.length < 2) return null;
+  const max = Math.max(...ds.map(x => x[1]), 1), hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const rotulo = ([d, v, falta]) => (d === hoje ? 'Hoje, até agora' : d.slice(8, 10) + '/' + d.slice(5, 7)) + ' · ' + din(v, numOk(r.fx) ? v * r.fx : null) + (falta ? ' · incompleto' : '');
+  const leg = h('div', { class: 'dia-leg', 'aria-live': 'polite' }, rotulo(ds.filter(x => x[0] !== hoje).pop() || ds[ds.length - 1]));
+  return [h('div', { class: 'bars dias' }, ds.map(x => h('button', { type: 'button', 'aria-label': rotulo(x), onclick: () => { leg.textContent = rotulo(x); } },
+    h('i', { style: 'height:' + Math.round(70 * x[1] / max) + '%' + (x[0] === hoje || x[2] ? ';opacity:.45' : '') }), x[0].slice(8, 10)))), leg];
 }
 function cartaoReserva() {
   const liq = liquido7();
