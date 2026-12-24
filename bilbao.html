@@ -401,14 +401,18 @@ function darwin() {
     ...operacoesCard('Posições abertas', s.posicoes, op, 'Nenhuma posição aberta.'),
     ...operacoesCard('Últimas operações', s.ultimas, op, 'Nenhuma operação fechada ainda.')];
 }
+function carteiras() {
+  const s = E.cinturao || {};
+  const f = (s.incubadora || []).flatMap(i => [h('div', { class: 'card' }, h('small', {}, `${i.nome} · papel · ${i.mult}x`), h('div', { class: 'titulo ' + (i.situacao === 'Rodando' ? 'ok' : 'warn') }, i.situacao), h('div', { class: 'big' }, dinEm(i.banca, 'USD'))),
+    h('div', { class: 'grid' }, card('Resultado', sinalM(i.resultado, 'USD'), null, corNum(i.resultado)), card('Bitcoin parado', sinalM(i.btc, 'USD'), null, corNum(i.btc)), card('Operações fechadas', String(i.operacoes)), card('Até', dataHora(i.fim * 1000))),
+    ...operacoesCard('Posições abertas', i.posicoes, x => par(`${x.ativo} · ${x.lado}`, sinalM(x.res, 'USD'), corNum(x.res)), 'Nenhuma posição aberta.')]);
+  return f.length ? f : [semDados()];
+}
 function cinturao() {
   const s = E.cinturao;
   if (!s || !s.estado) return [semDados()];
   const r = s.rodadas || [];
-  const inc = (s.incubadora || []).flatMap(i => [h('div', { class: 'card' }, h('small', {}, `${i.nome} · papel · ${i.mult}x`), h('div', { class: 'titulo ' + (i.situacao === 'Rodando' ? 'ok' : 'warn') }, i.situacao), h('div', { class: 'big' }, dinEm(i.banca, 'USD'))),
-    h('div', { class: 'grid' }, card('Resultado', sinalM(i.resultado, 'USD'), null, corNum(i.resultado)), card('Bitcoin parado', sinalM(i.btc, 'USD'), null, corNum(i.btc)), card('Operações fechadas', String(i.operacoes)), card('Até', dataHora(i.fim * 1000))),
-    ...operacoesCard('Posições abertas', i.posicoes, x => par(`${x.ativo} · ${x.lado}`, sinalM(x.res, 'USD'), corNum(x.res)), 'Nenhuma posição aberta.')]);
-  return [...inc, projeto('cinturao', 'Mineração'),
+  return [projeto('cinturao', 'Mineração'),
     h('div', { class: 'grid' }, card('Rodadas concluídas', `${r.filter(x => x.situacao === 'Concluída').length} de ${s.total_rodadas ?? '—'}`), card('Aprovadas nos portões', String(s.aprovadas ?? '—'))),
     ...operacoesCard('Rodadas', r, x => h('div', { class: 'ajuste-rod' }, par('Rodada ' + x.rodada, x.situacao, x.situacao === 'Rodando' ? 'ok' : ''),
       h('div', { class: 'sub' }, `Geração ${x.geracao} · ${inteiro(x.avaliadas || 0)} avaliadas · melhor nota ${fmt(x.melhor || 0)}`)), 'Nenhuma rodada registrada.')];
@@ -464,7 +468,7 @@ function linhasRobos() {
 // Robôs são os que já operam; o resto ainda está minerando
 function blocosRobos() {
   const [tim, mini, darw, cint, oreg, gar] = linhasRobos();
-  return [h('h2', {}, 'Robôs'), h('div', { class: 'card lista' }, tim, oreg), h('h2', {}, 'Mineração'), h('div', { class: 'card lista' }, mini, darw, cint, gar)];
+  return [h('h2', {}, 'Robôs'), h('div', { class: 'card lista' }, tim, oreg, ((E.cinturao || {}).incubadora || []).map(c => linha('carteiras', 'orion', 'Orion · ' + c.nome, c.situacao + ' · papel', c.situacao === 'Rodando' ? 'ok' : 'warn', sinalM(c.resultado, 'USD')))), h('h2', {}, 'Mineração'), h('div', { class: 'card lista' }, mini, darw, cint, gar)];
 }
 // retirado menos devolvido nos últimos 7 dias, só a carteira do robô (card "Líquido" do painel)
 const rotuloLiquido = () => { const f = (RESERVA_TIM || {}).fluxo7d || {}; return f.desde_inicio ? 'Líquido desde ' + f.de.slice(8, 10) + '/' + f.de.slice(5, 7) : 'Líquido em 7 dias'; };
@@ -798,8 +802,8 @@ function desenhar(modo) {
   if (nao) nav.querySelector('[data-aba=avisos]').append(h('span', { class: 'n' }, String(nao)));
   animando = !!modo;
   t.className = modo || '';
-  const filhos = { inicio, robos, fabrica, garimpo, timoneiro: timoneiroAba, engenheiros, avisos, darwin, cinturao, oregon, automacoes }[aba]();
-  const titulo = { fabrica: 'Mini índice', timoneiro: ' ', engenheiros: 'Engenheiros', garimpo: 'Garimpo', darwin: 'Darwin', cinturao: 'Cinturão de Orion', oregon: 'Óregon', automacoes: 'Automações' }[aba];
+  const filhos = { inicio, robos, fabrica, garimpo, timoneiro: timoneiroAba, engenheiros, avisos, darwin, cinturao, carteiras, oregon, automacoes }[aba]();
+  const titulo = { fabrica: 'Mini índice', timoneiro: ' ', engenheiros: 'Engenheiros', garimpo: 'Garimpo', darwin: 'Darwin', cinturao: 'Cinturão de Orion', carteiras: 'Carteiras do Orion', oregon: 'Óregon', automacoes: 'Automações' }[aba];
   if (titulo) {
     const v = h('button', { class: 'voltar', type: 'button', onclick: () => history.back() }, 'Voltar'); v.insertAdjacentHTML('afterbegin', VOLTA);
     filhos.unshift(h('div', { class: 'tit-tela' }, v, h('h3', {}, titulo)));
