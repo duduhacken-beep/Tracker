@@ -157,6 +157,18 @@
 
   @media (max-width:370px) { #cfg { padding:0 8px; } .moeda button { padding:0 8px; } h1 { font-size:16px; } }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+  .linha-aj { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 0; }
+  .btn.mini { flex:0 0 auto; width:auto; min-height:44px; padding:0 16px; }
+  .abas.modos button { flex:1; min-width:0; padding-left:4px; padding-right:4px; }
+  .abas.modos button:disabled { opacity:.45; }
+  .carrossel { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; margin:0 -16px 12px; padding:0 16px; scroll-padding:0 16px; }
+  .carrossel .pos-card { flex:0 0 78%; scroll-snap-align:start; margin:0; }
+  .pos-card .big { margin:12px 0 0; }
+  .faixa-bar { position:relative; height:8px; margin:14px 0 6px; border-radius:99px; background:linear-gradient(90deg, var(--linha) 16%, #b9c4da 16% 84%, var(--linha) 84%); }
+  .faixa-bar i { position:absolute; top:-2px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:#17804d; box-shadow:0 0 0 2px var(--card); }
+  .faixa-bar.fora i { background:#b4690e; }
+  .faixa-num { display:flex; justify-content:space-between; gap:6px; font-size:11px; }
+  .faixa-num span { opacity:.65; }
 </style>
 </head>
 <body>
@@ -523,28 +535,25 @@ function custoTxt(a) {
 const podeCancelar = (r, a) => !!a.passo_id && !a.cancelado && r.ligada !== false && r.veto !== false && r.estado === 'proxima'
   && !(TIM && TIM.plano_id === r.plano_id && (TIM.estado !== 'previa' || TIM.pausado));
 function rodadasCards(tm, lista) {
-  const rs = lista.filter(r => r && typeof r === 'object'), n = x => (x.ajustes || []).length;
-  const avisos = rs.flatMap(r => (r.ajustes || []).filter(a => custoTxt(a).aviso).map(a => (a.pool || 'posição') + ' às ' + r.hora));
-  const f = [h('h2', {}, 'Rodadas de hoje'), h('div', { class: 'card' }, h('small', {}, 'Próxima rodada'),
-    h('div', { class: 'titulo' }, tm.proxima_rodada || (rs.length ? 'Nenhuma hoje' : 'Sem rodadas')),
-    h('div', { class: 'sub' }, 'Parar e Continuar valem para todas as rodadas do dia.'))];
-  if (avisos.length) f.push(h('div', { class: 'card' }, h('div', { class: 'topo-card' }, h('small', { style: 'margin:0' }, 'Custo alto'), h('span', { class: 'chip alerta' }, h('i', {}), 'Atenção')),
-    h('div', { class: 'texto' }, avisos.length + ' reajuste(s) com custo acima de 0,3% do valor da posição.'), h('div', { class: 'sub' }, avisos.join('; ') + '.')));
+  const rs = lista.filter(r => r && typeof r === 'object');
+  const pares = new Map([...((tm.hoje || {}).ajustes || []), ...((TIM || {}).posicoes || [])].map(p => [p.passo_id, p.par]));
+  const nome = a => pares.get(a.passo_id) || String(a.rede || 'Posição').replace(/^./, c => c.toUpperCase());
+  const caro = rs.flatMap(r => (r.ajustes || []).filter(a => custoTxt(a).aviso).map(a => nome(a) + ' ' + String(r.hora).slice(0, 2) + 'h'));
+  const linhas = [];
   rs.forEach(r => {
-    const rot = RODADA_ROT[r.estado] || String(r.estado || 'Sem estado');
-    f.push(h('div', { class: 'card' }, h('div', { class: 'topo-card' }, h('small', { style: 'margin:0' }, 'Rodada das ' + r.hora),
-        h('span', { class: 'chip' + (r.estado === 'feita' || r.estado === 'proxima' ? ' on' : r.estado === 'pausada' ? ' alerta' : '') }, h('i', {}), rot)),
-      r.ligada !== false && r.veto === false ? h('div', { class: 'sub' }, 'Sem veto nesta rodada: não dá para cancelar.') : null,
-      n(r) ? (r.ajustes || []).map(a => {
-        const c = custoTxt(a);
-        return h('div', { class: 'ajuste-rod' }, h('div', { class: 'texto' }, (a.pool || 'Posição') + (a.cancelado ? ' · cancelado' : '')),
-          h('div', { class: 'sub' }, [a.rede, a.dex, a.acao === 'refazer' ? 'refazer faixa' : a.acao].filter(Boolean).join(' · ')),
-          c.aviso ? h('div', { class: 'custo-aviso' }, 'Atenção: custo acima de 0,3% da posição · ' + c.txt) : h('div', { class: 'sub' }, 'Custo do reajuste: ' + c.txt),
-          podeCancelar(r, a) ? h('div', { class: 'acoes' }, botao('Cancelar ajuste', 'perigo', () => comandar({ acao: 'cancelar_ajuste', alvo: a.passo_id, titulo: 'Cancelar este ajuste?',
-            texto: (a.pool || 'Posição') + ': o robô não refaz esta posição na rodada das ' + r.hora + '. As outras rodadas não mudam.', rotulo: 'Cancelar ajuste', perigo: true }))) : null);
-      }) : h('div', { class: 'sub' }, r.estado === 'desligada' ? 'Rodada desligada: o robô não age neste horário.' : r.estado === 'sem_ajuste' ? 'Nada a ajustar: as posições do robô estavam dentro da faixa.' : 'Sem ajustes nesta rodada.')));
+    const aj = r.ajustes || [], hora = String(r.hora).slice(0, 2) + 'h';
+    linhas.push(h('div', { class: 'kv' }, h('span', {}, hora + ' · ' + (RODADA_ROT[r.estado] || r.estado || '—') + (r.ligada !== false && r.veto === false ? ' · sem veto' : '')),
+      h('b', {}, aj.length ? aj.length + (aj.length > 1 ? ' ajustes' : ' ajuste') : '—')));
+    aj.forEach(a => {
+      if (a.cancelado) linhas.push(h('div', { class: 'sub' }, nome(a) + ' · cancelado'));
+      else if (podeCancelar(r, a)) linhas.push(h('div', { class: 'linha-aj' }, h('span', {}, nome(a) + (numOk(a.custo_usd) ? ' · ' + dinEm(a.custo_usd, 'USD') : '')),
+        h('button', { class: 'btn perigo mini', type: 'button', onclick: () => comandar({ acao: 'cancelar_ajuste', alvo: a.passo_id, titulo: 'Cancelar este ajuste?',
+          texto: nome(a) + ': o robô não refaz esta posição na rodada das ' + r.hora + '. As outras rodadas não mudam.', rotulo: 'Cancelar ajuste', perigo: true }) }, 'Cancelar')));
+    });
   });
-  return f;
+  return [h('h2', {}, 'Rodadas'), h('div', { class: 'card' },
+    h('div', { class: 'kv' }, h('span', {}, 'Próxima'), h('b', {}, tm.proxima_rodada || '—')), linhas,
+    caro.length ? h('div', { class: 'custo-aviso' }, 'Custo alto: ' + caro.join(', ')) : null)];
 }
 // ---------- Garimpo (24/11/2026): só o estado da coleta e as 5 melhores do Ranking ----------
 const linhaPool = p => [p.rede === 'bsc' ? 'BSC' : String(p.rede || '').replace(/^./, c => c.toUpperCase()),
@@ -584,11 +593,11 @@ function conteudoReservaTimoneiro() {
   const velha = !Number.isFinite(Date.parse(r.reserva_em)) || Date.now() - Date.parse(r.reserva_em) > 25 * 60000;
   const cards = [h('h2', {}, 'Reserva em dólar'), h('div', { class: 'card' }, h('div', { class: 'big' }, moedaValor(r.total_usd)),
     (r.redes || []).map(x => h('div', { class: 'mes' }, h('span', {}, rede(x.rede)), h('b', {}, moedaValor(x.usd)))),
-    h('div', { class: 'sub' }, (velha ? 'Leitura antiga · ' : 'Conferida · ') + data(r.reserva_em) + '. Sobras e gás ficam fora deste saldo.')),
-    h('h2', {}, 'Preços para inserir a reserva')];
+    h('div', { class: 'sub' }, (velha ? 'Leitura antiga · ' : 'Conferida · ') + data(r.reserva_em))),
+    h('h2', {}, 'Gatilhos')];
   const g = r.gatilhos;
   if (!g || g.erro) return cards.concat(h('div', { class: 'card' }, h('div', { class: 'sub' }, g && g.erro || 'Preços ainda não publicados.')));
-  cards.push(h('div', { class: 'card' }, h('div', { class: 'texto' }, 'Queda sobre a máxima móvel de 7 dias: −10% usa metade da reserva da rede; −20% usa o saldo restante.')));
+  cards.push(h('div', { class: 'card' }, h('div', { class: 'texto' }, 'Queda na máxima de 7 dias: −10% usa metade · −20% o resto')));
   (g.linhas || []).forEach(x => {
     if (x.sem_gatilho) { cards.push(h('div', { class: 'card' }, h('small', {}, x.par + ' · ' + rede(x.rede)), h('div', { class: 'sub' }, 'Sem gatilho de preço para este par.'))); return; }
     const estado = s => typeof s === 'string' && s.startsWith('Rearme ') ? 'Rearme em ' + data(s.slice(7)) : s || 'Sem leitura';
@@ -600,7 +609,6 @@ function conteudoReservaTimoneiro() {
       [10, 20].map(n => h('div', { class: 'texto' }, h('div', { class: 'mes' }, h('span', {}, 'Gatilho −' + n + '%'), h('b', {}, moedaValor(x['gatilho' + n]))), h('div', { class: 'sub' }, estado(x['estado' + n])))),
       h('div', { class: 'sub' }, x.simbolo + ' · ' + data(x.lido_em))));
   });
-  cards.push(h('div', { class: 'card' }, h('div', { class: 'sub' }, 'Os níveis acompanham a máxima de 7 dias. Rearme compartilhado por rede. Disponível indica apenas que o degrau não está em rearme. O aporte exige modo Só o principal, posição dentro da faixa, saldo, mínimo de aporte e confirmação do preço por oráculo no PC.')));
   return cards;
 }
 function reservaTimoneiroCelular() {
@@ -625,45 +633,41 @@ function timoneiroAba() {
   if (hf) { const pos = Math.max(2, Math.min(98, (hf.valor - 1) / 2 * 100)); marca.style.left = animando ? '2%' : pos + '%'; if (animando) requestAnimationFrame(() => requestAnimationFrame(() => { marca.style.left = pos + '%'; })); }
   const f = [h('div', { class: 'cabeca' }, h('div', {}, h('div', { class: 'titulo', style: 'font-size:30px' }, 'Timoneiro'), h('div', { class: 'sub ' + cls, style: 'margin:2px 0 0;font-weight:800' }, tm.estado || 'Sem dados do robô')),
       h('img', { src: 'emblemas/timoneiro.png', alt: '' })),
-    tm.motivo_pausa || (tm.linhas || []).length ? h('div', { class: 'card' }, [tm.motivo_pausa, ...(tm.linhas || [])].filter(Boolean).map(l => h('div', { class: 'sub', style: 'margin:0' }, l))) : null,
-    h('div', { class: 'saldo' }, h('span', { class: 'rot' }, 'Saldo do robô'), h('div', { class: 'big' }, saldoOk ? dinNum(m.saldo_usd, m.saldo_usd * fx) : (m.saldo || '—'))),
+    tm.motivo_pausa ? h('div', { class: 'card' }, h('div', { class: 'sub', style: 'margin:0' }, tm.motivo_pausa)) : null,
+    h('div', { class: 'saldo' }, h('span', { class: 'rot' }, 'Saldo'), h('div', { class: 'big' }, saldoOk ? dinNum(m.saldo_usd, m.saldo_usd * fx) : (m.saldo || '—'))),
     h('div', { class: 'card' },
       kv('Em reserva', reservaTotal()),
       liquido7() ? h('div', { class: 'kv' }, h('span', {}, rotuloLiquido()), liquido7()) : null,
-      kv('Taxas em 24 horas', lidas24 ? [tx.lidas !== tx.pools || tx.estimada ? '≈ ' : '', dinNum(tx.taxas_usd, tx.taxas_brl), tx.lidas !== tx.pools ? ` (${tx.lidas} de ${tx.pools})` : ''] : '—'),
-      kv('Taxas a recolher', pendOk ? dinNum(m.pend_usd, m.pend_usd * fx) : (m.taxas || '—')),
-      kv('Dentro da faixa', String(m.dentro ?? '—')),
-      kv('Para recalibrar', String(m.fora ?? '—'), m.fora > 0 ? 'warn' : ''),
-      kv('Pools automatizadas', tm.automatizadas != null ? String(tm.automatizadas) : '—'),
-      kv('Pools refeitas', ref ? `${inteiro(ref.hoje || 0)} hoje, ${inteiro(ref.total || 0)} no total` : '—'),
-      hf ? h('div', {}, kv('Saúde do empréstimo, ' + hf.onde, fmt(hf.valor), corHf), h('div', { class: 'hf' }, marca), hf.antigo ? h('div', { class: 'sub' }, 'Leitura antiga: a coleta não atualizou.') : null) : null),
+      kv('Taxas 24h', lidas24 ? [tx.lidas !== tx.pools || tx.estimada ? '≈ ' : '', dinNum(tx.taxas_usd, tx.taxas_brl)] : '—'),
+      kv('A recolher', pendOk ? dinNum(m.pend_usd, m.pend_usd * fx) : (m.taxas || '—')),
+      kv('Na faixa', m.dentro != null && m.fora != null ? `${m.dentro} de ${m.dentro + m.fora}` : '—', m.fora > 0 ? 'warn' : ''),
+      kv('Refeitas', ref ? `${inteiro(ref.hoje || 0)} hoje · ${inteiro(ref.total || 0)}` : '—'),
+      hf ? h('div', {}, kv('Saúde Aave', fmt(hf.valor), corHf), h('div', { class: 'hf' }, marca), hf.antigo ? h('div', { class: 'sub' }, 'Leitura antiga') : null) : null),
     sit && sit !== 'sem_carteira' ? h('div', { class: 'acoes', style: 'margin:0 0 12px' }, sit === 'parado'
-      ? botao('Continuar' + todas, 'cheio', () => comandar({ acao: 'timoneiro_continuar', titulo: 'Continuar o Timoneiro?', texto: 'Desfaz só o Parar: o robô volta a ajustar a partir da próxima prévia' + (rod ? ', em todas as rodadas ligadas' : '') + '.', aviso: 'Pausa por perda e parada por falha continuam até a liberação no PC.', rotulo: 'Continuar' }))
-      : botao('Parar' + todas, 'perigo', () => comandar({ acao: 'timoneiro_parar', titulo: 'Parar o Timoneiro?', texto: 'Pausa os próximos ajustes' + (rod ? ' de todas as rodadas' : '') + ' e para o executor na hora.', aviso: 'Uma ordem CoW já aberta ainda pode ser liquidada depois do Parar.', rotulo: 'Parar', perigo: true }))) : null].filter(Boolean);
+      ? botao('Continuar', 'cheio', () => comandar({ acao: 'timoneiro_continuar', titulo: 'Continuar o Timoneiro?', texto: 'Desfaz só o Parar: o robô volta a ajustar a partir da próxima prévia' + (rod ? ', em todas as rodadas ligadas' : '') + '.', aviso: 'Pausa por perda e parada por falha continuam até a liberação no PC.', rotulo: 'Continuar' }))
+      : botao('Parar', 'perigo', () => comandar({ acao: 'timoneiro_parar', titulo: 'Parar o Timoneiro?', texto: 'Pausa os próximos ajustes' + (rod ? ' de todas as rodadas' : '') + ' e para o executor na hora.', aviso: 'Uma ordem CoW já aberta ainda pode ser liquidada depois do Parar.', rotulo: 'Parar', perigo: true }))) : null].filter(Boolean);
+  f.push(...posicoesCards());
   const gas = (Array.isArray(tm.alertas) ? tm.alertas : []).filter(x => x && x.tipo === 'gas_baixo');   // reserva de gás da carteira do robô (motor.estado().alertas)
-  if (gas.length) f.push(h('div', { class: 'card' }, h('div', { class: 'topo-card' }, h('small', { style: 'margin:0' }, 'Reserva de gás'), h('span', { class: 'chip alerta' }, h('i', {}), 'Atenção')),
-    gas.map(x => h('div', { class: 'texto' }, 'Gás baixo na rede ' + String(x.rede || '').replace(/^./, c => c.toUpperCase()) + ': US$ ' + (numOk(x.saldo_usd) ? fmt(x.saldo_usd) : '?') + ' (mínimo US$ ' + (numOk(x.minimo_usd) ? fmt(x.minimo_usd) : '?') + ').')),
-    h('div', { class: 'sub' }, 'Mande mais gás para a carteira do robô antes da próxima rodada.')));
+  if (gas.length) f.push(h('div', { class: 'card' }, gas.map(x => h('div', { class: 'custo-aviso' },
+    'Gás baixo: ' + String(x.rede || '').replace(/^./, c => c.toUpperCase()) + ' US$ ' + (numOk(x.saldo_usd) ? fmt(x.saldo_usd) : '?')))));
   const pv = rod ? rodadasCards(tm, rod) : timoneiro();
   f.push(...(pv.length ? pv : [h('h2', {}, 'Prévia de hoje'), h('div', { class: 'card' }, h('small', {}, 'Prévia das 7h00'),
     h('div', { class: 'titulo' }, 'Sem prévia hoje'), h('div', { class: 'sub' }, 'Quando sair, os ajustes do dia aparecem aqui com o botão Cancelar.'))]));
   if (tm.modo_taxas) {
-    f.push(h('h2', {}, 'Taxas coletadas'), h('div', { class: 'card', role: 'radiogroup', 'aria-label': 'O que o robô faz com as taxas' },
-      h('small', {}, 'O que o robô faz com as taxas ao refazer uma posição'),
-      MODOS.map(([id, nome, desc]) => {
-        const on = id === tm.modo_taxas, bloq = (id === 'enviar_taxas' && !tm.enviar_taxas_disponivel) || (id === 'defiverso' && !tm.defiverso_disponivel);
-        const a = { class: 'opc' + (on ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), onclick: () => on || comandar({ acao: 'timoneiro_taxas', alvo: id,
-          titulo: 'Trocar o modo das taxas?', texto: nome + '. Vale a partir do próximo plano.', aviso: id === 'enviar_taxas' ? 'As taxas vão para a EVM principal, no endereço fixo do PC.' : null, rotulo: 'Trocar' }) };
-        if (bloq || (!on && !pcOk())) a.disabled = '';
-        return h('button', a, h('i', {}), h('span', {}, nome, h('small', {}, bloq ? (id === 'defiverso' ? 'Ainda não liberada no PC.' : 'Indisponível: destino das taxas não configurado no PC.') : desc)));
-      })));
+    const curto = { reinvestir: 'Reinvestir', so_principal: 'Principal', enviar_taxas: 'Enviar', defiverso: 'Defiverso' };
+    f.push(h('h2', {}, 'Modo das taxas'), h('div', { class: 'abas modos', role: 'radiogroup', 'aria-label': 'Modo das taxas' }, MODOS.map(([id, nome, desc]) => {
+      const on = id === tm.modo_taxas, bloq = (id === 'enviar_taxas' && !tm.enviar_taxas_disponivel) || (id === 'defiverso' && !tm.defiverso_disponivel);
+      const a = { class: on ? 'on' : '', type: 'button', role: 'radio', 'aria-checked': String(on), title: desc, onclick: () => on || comandar({ acao: 'timoneiro_taxas', alvo: id,
+        titulo: 'Trocar o modo das taxas?', texto: nome + '. ' + desc + ' Vale a partir do próximo plano.', aviso: id === 'enviar_taxas' ? 'As taxas vão para a EVM principal, no endereço fixo do PC.' : null, rotulo: 'Trocar' }) };
+      if (bloq || (!on && !pcOk())) a.disabled = '';
+      return h('button', a, curto[id] || nome);
+    })));
   }
   if (mes && mes.atual) {
     const a = mes.atual, max = Math.max(...mes.meses.map(x => x.usd), 1);
-    f.push(h('h2', {}, 'Taxas no mês'));
-    f.push(h('div', { class: 'card' }, h('small', {}, a.nome), h('div', { class: 'big ok' }, dinNum(a.usd, a.brl)),
-      h('div', { class: 'sub' }, `On-chain até ${a.ate} · média ${din(a.media_usd, a.brl != null ? a.media_usd * a.brl / (a.usd || 1) : null)} por dia` + (a.conferidas < a.posicoes ? ` · ${a.conferidas} de ${a.posicoes} posições conferidas` : '')),
-      h('div', { class: 'rot', style: 'margin:18px 0 12px;padding-top:14px;border-top:1px solid var(--linha)' }, 'Histórico'),
+    f.push(h('h2', {}, 'Mês'));
+    f.push(h('div', { class: 'card' }, h('div', { class: 'big ok', style: 'margin-bottom:0' }, dinNum(a.usd, a.brl)),
+      h('div', { class: 'sub' }, `${din(a.media_usd, a.brl != null ? a.media_usd * a.brl / (a.usd || 1) : null)}/dia` + (a.conferidas < a.posicoes ? ` · ${a.conferidas} de ${a.posicoes}` : '')),
       mes.meses.map(x => {
         const i = h('i', {}), w = Math.round(100 * x.usd / max);
         if (animando) requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = w + '%'; })); else { i.style.transition = 'none'; i.style.width = w + '%'; }
@@ -671,9 +675,31 @@ function timoneiroAba() {
       })));
   }
   f.push(...reservaTimoneiroCelular());
-  f.push(h('div', { class: 'acoes', style: 'margin:2px 0 10px' }, botao('Atualizar carteira', 'cinza', () => comandar({ acao: 'carteira.atualizar', titulo: 'Atualizar a carteira?', texto: 'O PC consulta as fontes de novo. Pode levar vários minutos.', rotulo: 'Atualizar' }))));
+  f.push(h('div', { class: 'acoes', style: 'margin:2px 0 10px' }, botao('Atualizar', 'cinza', () => comandar({ acao: 'carteira.atualizar', titulo: 'Atualizar a carteira?', texto: 'O PC consulta as fontes de novo. Pode levar vários minutos.', rotulo: 'Atualizar' }))));
   if (m.horario) f.push(h('div', { class: 'sub' }, 'Carteira · ' + m.horario));
   return f;
+}
+
+// posições abertas do robô, em cartões que rolam para o lado (24/12/2026)
+function posicoesCards() {
+  const r = RESERVA_TIM || {}, ps = r.posicoes || [];
+  if (!ps.length) return [];
+  const usd = v => numOk(v) ? din(v, numOk(r.fx) ? v * r.fx : null) : '—';
+  const preco = v => numOk(v) ? v.toLocaleString('pt-BR', { maximumSignificantDigits: 5 }) : '—';
+  return [h('h2', {}, 'Posições · ' + ps.length), h('div', { class: 'carrossel', tabindex: '0', 'aria-label': 'Posições abertas' }, ps.map(p => {
+    const ok = numOk(p.faixa_min) && numOk(p.faixa_max) && numOk(p.preco_atual) && p.faixa_max > p.faixa_min;
+    const ponto = h('i', {});
+    // a faixa ocupa de 16% a 84% da barra; fora dela o ponto para na ponta
+    if (ok) ponto.style.left = Math.max(2, Math.min(98, 16 + 68 * (p.preco_atual - p.faixa_min) / (p.faixa_max - p.faixa_min))) + '%';
+    return h('div', { class: 'card pos-card' },
+      h('div', { class: 'topo-card' }, h('b', {}, p.par), h('span', { class: 'chip' + (p.dentro ? ' on' : ' alerta') }, h('i', {}), p.dentro ? 'na faixa' : 'fora')),
+      h('div', { class: 'sub', style: 'margin:0' }, p.rede === 'bsc' ? 'BSC' : String(p.rede || '').replace(/^./, c => c.toUpperCase())),
+      h('div', { class: 'big' }, usd(p.pend_usd)), h('div', { class: 'sub', style: 'margin:0' }, 'a recolher'),
+      h('div', { class: 'mes' }, h('span', {}, 'Posição'), h('b', {}, usd(p.valor_usd))),
+      h('div', { class: 'mes' }, h('span', {}, '24h'), h('b', {}, usd(p.taxas24_usd))),
+      ok ? [h('div', { class: 'faixa-bar' + (p.dentro ? '' : ' fora'), 'aria-hidden': 'true' }, ponto),
+        h('div', { class: 'faixa-num' }, h('span', {}, preco(p.faixa_min)), h('b', {}, preco(p.preco_atual)), h('span', {}, preco(p.faixa_max)))] : null);
+  }))];
 }
 
 // ---------- Engenheiros (24/11/2026): o que espera o sim do Eduardo, por engenheiro, e a próxima rodada ----------
