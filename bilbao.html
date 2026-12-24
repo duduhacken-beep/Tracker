@@ -405,7 +405,10 @@ function cinturao() {
   const s = E.cinturao;
   if (!s || !s.estado) return [semDados()];
   const r = s.rodadas || [];
-  return [projeto('cinturao', 'Mineração'),
+  const inc = (s.incubadora || []).flatMap(i => [h('div', { class: 'card' }, h('small', {}, `${i.nome} · papel · ${i.mult}x`), h('div', { class: 'titulo ' + (i.situacao === 'Rodando' ? 'ok' : 'warn') }, i.situacao), h('div', { class: 'big' }, dinEm(i.banca, 'USD'))),
+    h('div', { class: 'grid' }, card('Resultado', sinalM(i.resultado, 'USD'), null, corNum(i.resultado)), card('Bitcoin parado', sinalM(i.btc, 'USD'), null, corNum(i.btc)), card('Operações fechadas', String(i.operacoes)), card('Até', dataHora(i.fim * 1000))),
+    ...operacoesCard('Posições abertas', i.posicoes, x => par(`${x.ativo} · ${x.lado}`, sinalM(x.res, 'USD'), corNum(x.res)), 'Nenhuma posição aberta.')]);
+  return [...inc, projeto('cinturao', 'Mineração'),
     h('div', { class: 'grid' }, card('Rodadas concluídas', `${r.filter(x => x.situacao === 'Concluída').length} de ${s.total_rodadas ?? '—'}`), card('Aprovadas nos portões', String(s.aprovadas ?? '—'))),
     ...operacoesCard('Rodadas', r, x => h('div', { class: 'ajuste-rod' }, par('Rodada ' + x.rodada, x.situacao, x.situacao === 'Rodando' ? 'ok' : ''),
       h('div', { class: 'sub' }, `Geração ${x.geracao} · ${inteiro(x.avaliadas || 0)} avaliadas · melhor nota ${fmt(x.melhor || 0)}`)), 'Nenhuma rodada registrada.')];
