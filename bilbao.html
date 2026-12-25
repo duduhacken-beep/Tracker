@@ -434,12 +434,29 @@ function darwinCarteira() {
     ...operacoesCard('Posições abertas', s.posicoes, posicao, 'Nenhuma posição aberta.'),
     ...operacoesCard('Últimas operações', s.ultimas, op, 'Nenhuma operação fechada ainda.')];
 }
+// operações fechadas num cardápio que abre e fecha (Eduardo, 25/12/2026)
+const SAIDA = { alvo: 'saiu no alvo', stop: 'saiu no stop', sinal: 'saiu pelo sinal', tempo: 'saiu por tempo', parcial: 'saída parcial', liquidacao: 'liquidada', fim: 'fechada no fim' };
+const fechadasAbertas = new Set();   // o redesenho a cada 30 s não fecha a lista
+function fechadasCard(i) {
+  const l = i.fechadas || [];
+  if (!l.length) return null;
+  const total = l.reduce((soma, x) => soma + x.res, 0);
+  const nivel = n => n.toLocaleString('pt-BR', { maximumSignificantDigits: 5 });
+  const card = h('details', { class: 'card reserva-exp' },
+    h('summary', {}, h('span', { class: 'reserva-titulo' }, 'Operações fechadas'), h('span', { class: 'reserva-total ' + corNum(total) }, sinalM(total, 'USD')), h('span', { class: 'reserva-seta', 'aria-hidden': 'true' }, '⌄')),
+    h('div', { class: 'reserva-conteudo' }, l.map(x => h('div', { class: 'ajuste-rod' }, par(`${x.ativo} · ${x.lado}`, sinalM(x.res, 'USD'), corNum(x.res)),
+      h('div', { class: 'sub' }, `${x.est} · ${SAIDA[x.motivo] || x.motivo} · ${dataHora(x.quando * 1000)}`),
+      h('div', { class: 'sub' }, `${nivel(x.entrada)} → ${nivel(x.saida)}`)))));
+  card.open = fechadasAbertas.has(i.nome);
+  card.ontoggle = () => { fechadasAbertas[card.open ? 'add' : 'delete'](i.nome); };
+  return card;
+}
 function carteiras() {
   const s = E.cinturao || {};
   const f = (s.incubadora || []).flatMap(i => [h('div', { class: 'card' }, h('small', {}, `${i.nome} · papel · ${i.mult}x`), h('div', { class: 'titulo ' + (i.situacao === 'Rodando' ? 'ok' : 'warn') }, i.situacao), h('div', { class: 'big' }, dinEm(i.banca, 'USD'))),
     h('div', { class: 'grid' }, card('Resultado', sinalM(i.resultado, 'USD'), null, corNum(i.resultado)), card('Bitcoin parado', sinalM(i.btc, 'USD'), null, corNum(i.btc)), card('Operações fechadas', String(i.operacoes)), card('Até', dataHora(i.fim * 1000))),
-    ...operacoesCard('Posições abertas', i.posicoes, posicao, 'Nenhuma posição aberta.')]);
-  return f.length ? f : [semDados()];
+    ...operacoesCard('Posições abertas', i.posicoes, posicao, 'Nenhuma posição aberta.'), fechadasCard(i)]);
+  return f.length ? f.filter(Boolean) : [semDados()];
 }
 function cinturao() {
   const s = E.cinturao;
