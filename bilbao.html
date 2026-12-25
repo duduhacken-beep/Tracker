@@ -409,7 +409,20 @@ function posicao(x) {
 function darwin() {
   const s = E.darwin;
   if (!s || !s.estado) return [semDados()];
-  return [projeto('darwin', 'Mineração')];
+  return [projeto('darwin', 'Mineração'), ...detalheMineracao(s)].filter(Boolean);
+}
+// o detalhe da mineração, igual no Darwin e no Cinturão (Eduardo, 25/12/2026)
+function detalheMineracao(s) {
+  const r = s.ritmo, a = s.agente;
+  return [r ? h('div', { class: 'grid' }, card('Rodando há', dur(r.seg)), card('Estratégias por minuto', inteiro(r.por_min))) : null,
+    ...(a && a.tese ? [h('h2', {}, 'O que o agente está testando'), h('div', { class: 'card' }, h('div', { class: 'texto' }, a.tese),
+      a.licao ? h('div', { class: 'linha' }, 'Última lição: ' + a.licao) : null)] : []),
+    ...operacoesCard('Funil: quantas sobram em cada portão', s.funil, ([nome, n]) => par(nome, inteiro(n)), 'Sem leitura do funil.'),
+    s.funil_quando ? h('div', { class: 'sub' }, 'Funil medido em ' + dataHora(s.funil_quando * 1000)) : null,
+    ...operacoesCard('Por tempo gráfico', s.tempos, ([tf, n, passou]) => h('div', { class: 'ajuste-rod' }, par(tf + ' min', inteiro(n) + ' testadas'),
+      h('div', { class: 'sub' }, inteiro(passou) + ' passaram no 1º portão')), 'Nenhuma estratégia testada ainda.'),
+    ...operacoesCard('Rodadas anteriores', s.anteriores, x => h('div', { class: 'ajuste-rod' },
+      par(`Rodada ${x.n} · ${dataHora(x.quando * 1000)}`, x.valor, x.ok ? 'ok' : ''), h('div', { class: 'sub' }, x.sub)), 'Nenhuma rodada registrada.')];
 }
 function darwinCarteira() {
   const s = E.darwin;
@@ -434,8 +447,9 @@ function cinturao() {
   const r = s.rodadas || [];
   return [projeto('cinturao', 'Mineração'),
     h('div', { class: 'grid' }, card('Rodadas concluídas', `${r.filter(x => x.situacao === 'Concluída').length} de ${s.total_rodadas ?? '—'}`), card('Aprovadas nos portões', String(s.aprovadas ?? '—'))),
-    ...operacoesCard('Rodadas', r, x => h('div', { class: 'ajuste-rod' }, par('Rodada ' + x.rodada, x.situacao, x.situacao === 'Rodando' ? 'ok' : ''),
-      h('div', { class: 'sub' }, `Geração ${x.geracao} · ${inteiro(x.avaliadas || 0)} avaliadas · melhor nota ${fmt(x.melhor || 0)}`)), 'Nenhuma rodada registrada.')];
+    ...operacoesCard('Buscas desta rodada', s.buscas, x => h('div', { class: 'ajuste-rod' }, par('Busca ' + x.busca, x.rodando ? 'Rodando' : 'Pronta', x.rodando ? 'ok' : ''),
+      h('div', { class: 'sub' }, `Geração ${x.geracao} · ${inteiro(x.avaliadas || 0)} avaliadas · melhor nota ${fmt(x.melhor || 0)}`)), 'Nenhuma busca nesta rodada ainda.'),
+    ...detalheMineracao(s)].filter(Boolean);
 }
 function oregon() {
   const s = E.oregon;
