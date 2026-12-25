@@ -68,6 +68,10 @@
   .mes { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:14px; padding-top:12px; }
   .mes:first-child { padding-top:0; } .mes b { white-space:nowrap; font-weight:800; text-align:right; } .mes span { color:var(--soft); font-size:13px; }
   .mes span:first-child { min-width:0; }
+  .faixa { position:relative; height:6px; border-radius:3px; background:var(--linha); margin:12px 6px 0; }
+  .faixa i { position:absolute; top:-3px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:currentColor; }
+  .pontas { display:flex; justify-content:space-between; gap:10px; margin-top:8px; font-size:13px; color:var(--soft); }
+  .pontas span:last-child { text-align:right; } .pontas b { display:block; font-size:14px; }
   .mbar { height:6px; background:var(--linha); border-radius:99px; overflow:hidden; margin:7px 0 2px; }
   .mbar i { display:block; height:100%; width:0; background:var(--azul); border-radius:inherit; transition:width 1s var(--suave); }
   .reserva-exp { padding:0; }
@@ -391,22 +395,37 @@ function projeto(chave, nome) {
   return h('div', { class: 'card' }, corpo);
 }
 const operacoesCard = (titulo, lista, linha, vazio) => [h('h2', {}, titulo), h('div', { class: 'card' }, lista && lista.length ? lista.map(linha) : h('div', { class: 'sub', style: 'margin:0' }, vazio))];
+// posição aberta com o caminho até o stop e até o alvo (Eduardo, 25/12/2026)
+function posicao(x) {
+  const topo = par(`${x.ativo || '—'} · ${x.lado || '—'}`, sinalM(x.res, 'USD'), corNum(x.res));
+  if (![x.preco, x.stop, x.alvo].every(numOk) || x.alvo === x.stop) return h('div', { class: 'ajuste-rod' }, topo);
+  const onde = Math.min(100, Math.max(0, 100 * (x.preco - x.stop) / (x.alvo - x.stop)));
+  const falta = nivel => (100 * Math.abs(nivel - x.preco) / x.preco).toFixed(1).replace('.', ',') + '%';
+  const ponta = (nome, nivel, valor) => h('span', {}, `${nome}: falta ${falta(nivel)}`, h('b', { class: corNum(valor) }, sinalM(valor, 'USD')));
+  return h('div', { class: 'ajuste-rod' }, topo,
+    h('div', { class: 'faixa ' + corNum(x.res), 'aria-hidden': 'true' }, h('i', { style: `left:${onde}%` })),
+    h('div', { class: 'pontas' }, ponta('Stop', x.stop, x.no_stop), ponta('Alvo', x.alvo, x.no_alvo)));
+}
 function darwin() {
+  const s = E.darwin;
+  if (!s || !s.estado) return [semDados()];
+  return [projeto('darwin', 'Mineração')];
+}
+function darwinCarteira() {
   const s = E.darwin;
   if (!s || !s.estado) return [semDados()];
   const op = x => par(`${x.ativo || '—'} · ${x.lado || '—'}`, sinalM(x.res, 'USD'), corNum(x.res));
   return [h('div', { class: 'card' }, h('small', {}, 'Demo · banca simulada'), h('div', { class: 'titulo ' + (s.demo === 'Demo sem sinal' ? 'warn' : '') }, s.demo || '—'), h('div', { class: 'big' }, dinEm(s.banca, 'USD'))),
     h('div', { class: 'grid' }, card('Resultado', sinalM(s.resultado, 'USD'), null, corNum(s.resultado)), card('Operações fechadas', String(s.operacoes ?? 0)),
       card('Estratégias ativas', String(s.ativas ?? 0)), card('Próxima revisão', s.revisao ? dataHora(s.revisao * 1000) : '—')),
-    projeto('darwin', 'Mineração'),
-    ...operacoesCard('Posições abertas', s.posicoes, op, 'Nenhuma posição aberta.'),
+    ...operacoesCard('Posições abertas', s.posicoes, posicao, 'Nenhuma posição aberta.'),
     ...operacoesCard('Últimas operações', s.ultimas, op, 'Nenhuma operação fechada ainda.')];
 }
 function carteiras() {
   const s = E.cinturao || {};
   const f = (s.incubadora || []).flatMap(i => [h('div', { class: 'card' }, h('small', {}, `${i.nome} · papel · ${i.mult}x`), h('div', { class: 'titulo ' + (i.situacao === 'Rodando' ? 'ok' : 'warn') }, i.situacao), h('div', { class: 'big' }, dinEm(i.banca, 'USD'))),
     h('div', { class: 'grid' }, card('Resultado', sinalM(i.resultado, 'USD'), null, corNum(i.resultado)), card('Bitcoin parado', sinalM(i.btc, 'USD'), null, corNum(i.btc)), card('Operações fechadas', String(i.operacoes)), card('Até', dataHora(i.fim * 1000))),
-    ...operacoesCard('Posições abertas', i.posicoes, x => par(`${x.ativo} · ${x.lado}`, sinalM(x.res, 'USD'), corNum(x.res)), 'Nenhuma posição aberta.')]);
+    ...operacoesCard('Posições abertas', i.posicoes, posicao, 'Nenhuma posição aberta.')]);
   return f.length ? f : [semDados()];
 }
 function cinturao() {
@@ -469,7 +488,8 @@ function linhasRobos() {
 // Robôs são os que já operam; o resto ainda está minerando
 function blocosRobos() {
   const [tim, mini, darw, cint, oreg, gar] = linhasRobos();
-  return [h('h2', {}, 'Robôs'), h('div', { class: 'card lista' }, tim, oreg, ((E.cinturao || {}).incubadora || []).map(c => linha('carteiras', 'orion', 'Orion · ' + c.nome, c.situacao + ' · papel', c.situacao === 'Rodando' ? 'ok' : 'warn', sinalM(c.resultado, 'USD')))), h('h2', {}, 'Mineração'), h('div', { class: 'card lista' }, mini, darw, cint, gar)];
+  const d = E.darwin || {};
+  return [h('h2', {}, 'Robôs'), h('div', { class: 'card lista' }, tim, oreg, linha('darwinCarteira', 'darwin', 'Darwin · Carteira', d.demo || 'Sem leitura', '', numOk(d.resultado) ? sinalM(d.resultado, 'USD') : ''), ((E.cinturao || {}).incubadora || []).map(c => linha('carteiras', 'orion', 'Orion · ' + c.nome, c.situacao + ' · papel', c.situacao === 'Rodando' ? 'ok' : 'warn', sinalM(c.resultado, 'USD')))), h('h2', {}, 'Mineração'), h('div', { class: 'card lista' }, mini, darw, cint, gar)];
 }
 // retirado menos devolvido nos últimos 7 dias, só a carteira do robô (card "Líquido" do painel)
 const rotuloLiquido = () => { const f = (RESERVA_TIM || {}).fluxo7d || {}; return f.desde_inicio ? 'Líquido desde ' + f.de.slice(8, 10) + '/' + f.de.slice(5, 7) : 'Líquido em 7 dias'; };
@@ -806,8 +826,8 @@ function desenhar(modo) {
   if (aba === 'fabrica') window.Incubadora?.(() => lerChave('trading_estrategias'));
   animando = !!modo;
   t.className = modo || '';
-  const filhos = { inicio, robos, fabrica, garimpo, timoneiro: timoneiroAba, engenheiros, avisos, darwin, cinturao, carteiras, oregon, automacoes }[aba]();
-  const titulo = { fabrica: 'Mini índice', timoneiro: ' ', engenheiros: 'Engenheiros', garimpo: 'Garimpo', darwin: 'Darwin', cinturao: 'Cinturão de Orion', carteiras: 'Carteiras do Orion', oregon: 'Óregon', automacoes: 'Automações' }[aba];
+  const filhos = { inicio, robos, fabrica, garimpo, timoneiro: timoneiroAba, engenheiros, avisos, darwin, cinturao, carteiras, darwinCarteira, oregon, automacoes }[aba]();
+  const titulo = { fabrica: 'Mini índice', timoneiro: ' ', engenheiros: 'Engenheiros', garimpo: 'Garimpo', darwin: 'Darwin', cinturao: 'Cinturão de Orion', carteiras: 'Carteiras do Orion', darwinCarteira: 'Carteira do Darwin', oregon: 'Óregon', automacoes: 'Automações' }[aba];
   if (titulo) {
     const v = h('button', { class: 'voltar', type: 'button', onclick: () => history.back() }, 'Voltar'); v.insertAdjacentHTML('afterbegin', VOLTA);
     filhos.unshift(h('div', { class: 'tit-tela' }, v, h('h3', {}, titulo)));
